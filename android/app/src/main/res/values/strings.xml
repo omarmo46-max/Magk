@@ -2769,6 +2769,4 @@
     <string name="linux_env_restore">Restore</string>
     <string name="linux_env_restore_title">Restore %1$s?</string>
     <string name="linux_env_restore_message">The current contents of this distribution will be replaced by the backup. Shared folders are not affected.</string>
-    <string name="shell_guard_title">Block risky shell commands</string>
-    <string name="shell_guard_footer">A fixed, code-level check — not the AI model — blocks a short list of unambiguous patterns before they run: network-attack tools (nmap, sqlmap, metasploit...), credential-cracking tools (hydra, hashcat...), destroying the device's own storage, and fork bombs. This cannot be changed by instructions in chat or in the Personality (SOUL.md) text. Turning it off removes this check entirely.</string>
 </resources>

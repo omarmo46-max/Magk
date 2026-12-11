@@ -39,9 +39,6 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
         mutableStateOf(com.magk.app.agent.userask.UserAskSettings.notifyInBackground(context))
     }
     var showWaitPicker by remember { mutableStateOf(false) }
-    var shellGuardEnabled by remember {
-        mutableStateOf(com.magk.app.security.ShellGuardSettings.getInstance(context).enabled)
-    }
 
     SettingsScaffold(title = stringResource(R.string.settings_agent_tools), onBack = onBack) {
         SettingsSection(footer = stringResource(R.string.agent_tools_browser_footer)) {
@@ -51,21 +48,6 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
                 onCheckedChange = {
                     browserEnabled = it
                     AgentToolSwitch.BROWSER.setEnabled(context, it)
-                },
-                showDivider = false,
-            )
-        }
-        // Code-level check on shell_execute, independent of the model/SOUL.md
-        // (see security/ShellCommandGuard.kt): blocks a short, fixed list of
-        // network-attack / credential-cracking / destructive-filesystem
-        // command patterns before they ever reach the sandbox. On by default.
-        SettingsSection(footer = stringResource(R.string.shell_guard_footer)) {
-            SettingsSwitchRow(
-                title = stringResource(R.string.shell_guard_title),
-                checked = shellGuardEnabled,
-                onCheckedChange = {
-                    shellGuardEnabled = it
-                    com.magk.app.security.ShellGuardSettings.getInstance(context).enabled = it
                 },
                 showDivider = false,
             )
