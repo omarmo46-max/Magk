@@ -2,8 +2,8 @@
 # magk-desktop — graphical Linux desktop (XFCE over VNC) inside the sandbox.
 #
 #   magk-desktop install            install XFCE + TigerVNC (~400-700 MB)
-#   magk-desktop start [WxH]        start on display :1 (default 1280x720)
-#   magk-desktop stop | status
+#   magk-desktop start [WxH]        install if needed, then start on :1 (default 1280x720)
+#   magk-desktop stop | status | enable | disable
 #   magk-desktop password           change the VNC password
 #   magk-desktop view               open the desktop inside the phone browser
 #                                   (noVNC on 127.0.0.1:6080, no VNC app needed)
@@ -46,7 +46,9 @@ case "$cmd" in
     install) install_desktop ;;
     password) set_password ;;
     start)
-        command -v vncserver >/dev/null 2>&1 || die "run 'magk-desktop install' first"
+        # On-demand install: the agent (or the user) can call `start` directly
+        # the first time it is actually needed — nothing is downloaded until then.
+        command -v vncserver >/dev/null 2>&1 || install_desktop
         [ -f /root/.vnc/passwd ] || set_password
         geometry=${1:-1280x720}
         case "$geometry" in *[!0-9x]*|x*|*x) die "geometry must look like 1280x720" ;; esac
@@ -66,10 +68,11 @@ case "$cmd" in
         echo "Desktop in the browser: $url"
         command -v magk-open >/dev/null 2>&1 && magk-open "$url" || true ;;
     stop) magk-service stop novnc >/dev/null 2>&1 || true; vncserver -kill ":$DISPLAY_NUM" ;;
+    enable|disable) magk-service "$cmd" novnc >/dev/null 2>&1 || true ;;
     status)
         if [ -e "/tmp/.X11-unix/X$DISPLAY_NUM" ] || pgrep -f "Xvnc.*:$DISPLAY_NUM" >/dev/null 2>&1; then
             echo "running on 127.0.0.1:$((5900 + DISPLAY_NUM))"
         else echo "stopped"; fi ;;
-    -h|--help|help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h|--help|help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
     *) die "unknown command '$cmd' (try: magk-desktop help)" ;;
 esac

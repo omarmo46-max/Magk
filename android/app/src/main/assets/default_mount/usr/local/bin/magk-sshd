@@ -3,11 +3,17 @@
 #
 #   magk-sshd setup [--port N] [--key "ssh-ed25519 AAAA..."] [--password]
 #   magk-sshd start | stop | status | enable | disable
+#   magk-sshd allow-key "ssh-ed25519 AAAA..."    add a login key (no restart needed)
 #
 # Listens on port 8022 by default (ports < 1024 are not allowed for apps).
 # Connect from a computer on the same network:   ssh -p 8022 root@<phone-ip>
-# Authentication is by public key (recommended, --key) and/or password
-# (--password asks for one). Root login is limited to these methods.
+#
+# The sshd service starts automatically (see /etc/profile.d/zz-magk-sshd-init.sh)
+# the first time a terminal opens, but with no key and no password configured
+# it refuses every login — "running" is not "reachable". Use `setup --key` or
+# `setup --password` (or `allow-key` while it is already running) to actually
+# allow a connection, and `magk-sshd disable` (or remove the key/password) to
+# close it again. Root login is limited to these two methods.
 set -e
 CONF=/etc/ssh/sshd_config.d/magk.conf
 PORT_FILE=/etc/magk/sshd.port
@@ -51,8 +57,10 @@ PermitRootLogin prohibit-password"
         touch /root/.ssh/authorized_keys; chmod 600 /root/.ssh/authorized_keys
         grep -qxF "$key" /root/.ssh/authorized_keys || echo "$key" >> /root/.ssh/authorized_keys
     fi
-    [ "$pw" = 1 ] || [ -s /root/.ssh/authorized_keys ] ||
-        die "no login method: pass --key \"<public key>\" and/or --password"
+    # No --key/--password given: leave it with no login method configured.
+    # The service still starts (below) — it will just refuse every login,
+    # which is the safe "on but locked" default. `setup`/`allow-key` later
+    # turns on real access without needing a restart.
 
     cat > "$CONF" <<CONF
 # Written by magk-sshd
@@ -72,9 +80,18 @@ ip_hint() {
     ip -4 -o addr show 2>/dev/null | awk '$2!="lo"{sub(/\/.*/,"",$4);print $4}' | head -1
 }
 
+allow_key() {
+    [ -n "$1" ] || die "usage: magk-sshd allow-key \"<public key>\""
+    mkdir -p /root/.ssh; chmod 700 /root/.ssh
+    touch /root/.ssh/authorized_keys; chmod 600 /root/.ssh/authorized_keys
+    grep -qxF "$1" /root/.ssh/authorized_keys || echo "$1" >> /root/.ssh/authorized_keys
+    echo "key added — no restart needed"
+}
+
 cmd=${1:-status}; [ $# -gt 0 ] && shift
 case "$cmd" in
     setup) setup "$@" ;;
+    allow-key) allow_key "$1" ;;
     start)
         [ -f "$CONF" ] || die "run 'magk-sshd setup' first"
         magk-service start sshd
@@ -82,6 +99,6 @@ case "$cmd" in
         ipaddr=$(ip_hint); [ -n "$ipaddr" ] || ipaddr="<phone-ip>"
         echo "Connect with: ssh -p $port root@$ipaddr" ;;
     stop|status|enable|disable) magk-service "$cmd" sshd ;;
-    -h|--help|help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h|--help|help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
     *) die "unknown command '$cmd' (try: magk-sshd help)" ;;
 esac
