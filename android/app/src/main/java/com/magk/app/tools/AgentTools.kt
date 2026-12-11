@@ -117,10 +117,34 @@ object AgentTools {
     // Aligned with iOS AIChatViewModel.swift:4982-4993
     private fun shellExecuteDefinition(): AgentToolDefinition = AgentToolDefinition(
         name = "shell_execute",
-        description = "Execute a command in an isolated Linux process (Alpine Linux via PRoot). " +
-            "The command runs via /bin/sh -c with stdout and stderr merged. " +
+        description = "Execute a command in an isolated Linux process (Alpine Linux by default, or " +
+            "Debian/Ubuntu if the user switched distributions in Settings > Rootfs Management > " +
+            "Linux Environment — check `cat /etc/os-release` if unsure, or just use magk-pkg below, " +
+            "which works on either). The command runs via /bin/sh -c with stdout and stderr merged. " +
             "Each invocation spawns a fresh process — there is no shared terminal session. " +
-            "Default timeout is 15 minutes.",
+            "Default timeout is 15 minutes. " +
+            "Environment helpers available in every distribution: " +
+            "`magk-pkg install|remove|search|update|upgrade <pkg>` — one package command for both " +
+            "apk (Alpine) and apt (Debian/Ubuntu), use this instead of calling apk/apt directly so " +
+            "commands work regardless of which distribution the user picked; " +
+            "`magk-bootstrap [core|dev|python|node|net|full]` — installs a ready toolset in one call " +
+            "(dev = compilers + Python + Node + git) instead of installing packages one by one; " +
+            "`magk-service add <name> <cmd>` then `start|stop|status|logs|enable` — run something in " +
+            "the background (a dev server, a long job) since shell_execute itself has no persistent " +
+            "session; `enable` makes it restart automatically on the next terminal/session; " +
+            "`magk-sshd` and `magk-desktop` — SSH access and an XFCE desktop (over VNC, or " +
+            "`magk-desktop view` for noVNC in the phone browser with no app needed) into this same " +
+            "sandbox, for when the user wants to work from a computer or needs a GUI app; " +
+            "`magk-doctor` — diagnoses sandbox/network problems, run this first when something in the " +
+            "shell is failing unexpectedly. " +
+            "Debian/Ubuntu (glibc) run prebuilt binaries that Alpine (musl) cannot, e.g. Playwright's " +
+            "bundled browsers, many manylinux Python wheels (torch, some ML stacks), and most " +
+            "ready-made Node/Go/Rust binaries — if such a binary fails to run on Alpine with no clear " +
+            "error, that is usually why; tell the user they can switch to Debian/Ubuntu in Settings " +
+            "(it downloads once, keeps its own packages separately from Alpine, and needs an app " +
+            "restart to take effect) rather than fighting it on Alpine. " +
+            "There is no real root, no systemd/init (use magk-service, not `service`/`systemctl`), " +
+            "no Docker and no kernel modules — these are impossible in this sandbox on any distribution.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "A concise 5-10 word summary of what this tool call does, shown to the user (e.g. 'Install Python data analysis packages', 'List files in home directory'). Use the same language as the user."),
             "command" to AgentToolParam("string", "The shell command to execute. Supports multi-line commands directly — no special escaping needed. Keep under 1000 chars; for longer scripts, write to a file with file_write first, then run it."),
