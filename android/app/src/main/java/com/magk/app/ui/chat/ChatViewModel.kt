@@ -15400,6 +15400,26 @@ class ChatViewModel(
                 return ToolExecutionResult("Error: 'command' is required", false, toolTitle = toolTitle)
             }
 
+            // Code-level check, independent of the system prompt / SOUL.md / the
+            // model's own judgment: see security/ShellCommandGuard.kt for why
+            // this exists and what it deliberately does and does not catch.
+            // No instruction in the conversation, in SOUL.md, or in the tool
+            // call itself can bypass this — bypassing it requires changing and
+            // rebuilding this source file.
+            if (com.magk.app.security.ShellGuardSettings.getInstance(context).enabled) {
+                val verdict = com.magk.app.security.ShellCommandGuard.evaluate(command)
+                if (verdict is com.magk.app.security.ShellCommandGuard.Verdict.Block) {
+                    return ToolExecutionResult(
+                        "Blocked by the device's shell command guard (category: ${verdict.category}): " +
+                            "${verdict.reason}. This command was not run. If this was a false positive, " +
+                            "the user can turn this check off in Settings > Security, or ask a different " +
+                            "way that does not match \"${verdict.matched}\".",
+                        false,
+                        toolTitle = toolTitle,
+                    )
+                }
+            }
+
             // [T-android-overlay-finalize item 1] Removed the
             // shell-specific status hack ("shell: $toolTitle"). Since the
             // dispatch loop (~5003) now surfaces `tool_title` in the overlay

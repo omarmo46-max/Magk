@@ -152,6 +152,21 @@ Tools available inside every distribution:
 - `magk-sshd setup --key "<pubkey>"` / `start` — SSH into the sandbox on port 8022.
 - `magk-desktop install` / `start` / `view` — XFCE desktop over VNC (`127.0.0.1:5901`), or inside the phone browser through noVNC (`view`).
 - Backups: back up any distribution and restore it later from the Linux Environment screen.
+
+### Shell command guard (code-level, not the AI model)
+
+Settings → Agent Runtime → Tools → **Block risky shell commands** (on by default).
+
+Every other safeguard — the system prompt, the Personality/SOUL.md text, the model's
+own judgment — lives in text the model reads and can be talked out of (a jailbreak, a
+user editing SOUL.md, or switching to a different/uncensored model). `security/
+ShellCommandGuard.kt` runs in compiled Kotlin before a `shell_execute` command ever
+reaches the sandbox, with no access to the model's reasoning: it only pattern-matches
+the literal command string against a short, fixed list — network-attack tools (nmap,
+sqlmap, metasploit...), credential-cracking tools (hydra, hashcat...), destroying the
+device's own storage, fork bombs. Nothing in the conversation, in SOUL.md, or in a tool
+call can change what it matches. It is one narrow layer, not a full security product,
+and the user can turn it off in Settings if it produces a false positive.
 - Optional `/sdcard` (off by default; needs All files access), like `termux-setup-storage`.
 
 Not possible on stock Android, in Magk or Termux: real root, systemd, Docker, kernel modules.

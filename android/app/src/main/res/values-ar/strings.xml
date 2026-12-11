@@ -2617,4 +2617,6 @@
     <string name="linux_env_restore">استعادة</string>
     <string name="linux_env_restore_title">استعادة %1$s؟</string>
     <string name="linux_env_restore_message">سيُستبدل المحتوى الحالي لهذه التوزيعة بالنسخة الاحتياطية. المجلدات المشتركة لن تتأثر.</string>
+    <string name="shell_guard_title">منع أوامر الشل الخطرة</string>
+    <string name="shell_guard_footer">فحص ثابت في الكود نفسه، مش في الذكاء الاصطناعي، بيمنع قائمة قصيرة وواضحة من الأنماط قبل ما تتنفذ: أدوات هجوم على الشبكة (nmap و sqlmap و metasploit...)، وأدوات كسر كلمات المرور (hydra و hashcat...)، وتدمير تخزين الجهاز نفسه، وقنابل التفرّع (fork bombs). مفيش تعليمة في المحادثة ولا في نص الشخصية (SOUL.md) تقدر تغيّره. إيقافه بيشيل الفحص ده بالكامل.</string>
 </resources>
