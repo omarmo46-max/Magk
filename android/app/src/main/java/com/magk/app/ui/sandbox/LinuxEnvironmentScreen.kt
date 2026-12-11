@@ -63,6 +63,7 @@ fun LinuxEnvironmentScreen(
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var confirmRemove by remember { mutableStateOf<LinuxDistro?>(null) }
+    var confirmRestore by remember { mutableStateOf<com.magk.app.sandbox.distro.DistroManager.Backup?>(null) }
 
     LaunchedEffect(Unit) { viewModel.refresh(context) }
 
@@ -109,12 +110,13 @@ fun LinuxEnvironmentScreen(
                     if (index > 0) SettingsRowDivider()
                     DistroRow(
                         row = row,
-                        busy = state.busyDistro,
+                        busy = state.busyDistro ?: if (state.backupBusy) row.distro else null,
                         progress = if (state.busyDistro == row.distro) state.progress else null,
                         onInstall = { viewModel.install(context, row.distro) },
                         onCancel = { viewModel.cancel() },
                         onSelect = { viewModel.select(context, row.distro) },
                         onRemove = { confirmRemove = row.distro },
+                        onBackup = { viewModel.backup(context, row.distro) },
                     )
                 }
             }
@@ -124,6 +126,37 @@ fun LinuxEnvironmentScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp),
             )
+
+            SettingsSection(title = stringResource(R.string.linux_env_backups_section)) {
+                if (state.backupBusy) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(16.dp))
+                }
+                if (state.backups.isEmpty()) {
+                    ListItem(headlineContent = { Text(stringResource(R.string.linux_env_backups_empty)) }, colors = clearColors())
+                }
+                state.backups.forEachIndexed { i, b ->
+                    if (i > 0) SettingsRowDivider()
+                    val date = android.text.format.DateFormat.getMediumDateFormat(context).format(java.util.Date(b.createdAt)) + " " +
+                        android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(b.createdAt))
+                    ListItem(
+                        headlineContent = { Text(b.distro.displayName) },
+                        supportingContent = { Text("$date · ${Formatter.formatShortFileSize(context, b.sizeBytes)}") },
+                        trailingContent = {
+                            Row {
+                                val idle = !state.backupBusy && state.busyDistro == null
+                                val canRestore = state.rows.none { it.distro == b.distro && it.running }
+                                TextButton(onClick = { confirmRestore = b }, enabled = idle && canRestore) {
+                                    Text(stringResource(R.string.linux_env_restore))
+                                }
+                                TextButton(onClick = { viewModel.deleteBackup(context, b) }, enabled = idle) {
+                                    Text(stringResource(R.string.linux_env_remove), color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        },
+                        colors = clearColors(),
+                    )
+                }
+            }
 
             SettingsSection(title = stringResource(R.string.linux_env_storage_section)) {
                 ListItem(
@@ -185,6 +218,20 @@ fun LinuxEnvironmentScreen(
         )
     }
 
+    confirmRestore?.let { b ->
+        AlertDialog(
+            onDismissRequest = { confirmRestore = null },
+            title = { Text(stringResource(R.string.linux_env_restore_title, b.distro.displayName)) },
+            text = { Text(stringResource(R.string.linux_env_restore_message)) },
+            confirmButton = {
+                TextButton(onClick = { confirmRestore = null; viewModel.restore(context, b) }) {
+                    Text(stringResource(R.string.linux_env_restore))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmRestore = null }) { Text(stringResource(R.string.linux_env_cancel)) } },
+        )
+    }
+
     state.error?.let { message ->
         AlertDialog(
             onDismissRequest = { viewModel.dismissError() },
@@ -204,6 +251,7 @@ private fun DistroRow(
     onCancel: () -> Unit,
     onSelect: () -> Unit,
     onRemove: () -> Unit,
+    onBackup: () -> Unit,
 ) {
     val context = LocalContext.current
     val d = row.distro
@@ -253,6 +301,9 @@ private fun DistroRow(
                 }
                 if (row.installed && !row.selected) {
                     TextButton(onClick = onSelect, enabled = idle) { Text(stringResource(R.string.linux_env_use)) }
+                }
+                if (row.installed) {
+                    TextButton(onClick = onBackup, enabled = idle) { Text(stringResource(R.string.linux_env_backup)) }
                 }
                 if (!d.bundled && row.installed && !row.running) {
                     TextButton(onClick = onRemove, enabled = idle) {

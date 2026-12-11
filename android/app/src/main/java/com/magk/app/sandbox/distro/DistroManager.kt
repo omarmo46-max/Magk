@@ -174,6 +174,59 @@ class DistroManager private constructor(private val context: Context) {
         File(dir, ARCH_MARKER).writeText(ARCH)
     }
 
+    // ── backups (like proot-distro backup / restore) ─────────────────────
+
+    data class Backup(val file: File, val distro: LinuxDistro, val createdAt: Long, val sizeBytes: Long)
+
+    private val backupDir: File get() = File(context.filesDir, "distro-backups").apply { mkdirs() }
+
+    fun listBackups(): List<Backup> =
+        backupDir.listFiles { f -> f.name.endsWith(".tar.gz") }.orEmpty().mapNotNull { f ->
+            val id = f.name.substringBefore('-')
+            val distro = LinuxDistro.fromId(id) ?: return@mapNotNull null
+            Backup(f, distro, f.lastModified(), f.length())
+        }.sortedByDescending { it.createdAt }
+
+    /** Archives [distro]'s rootfs. Works for the running one too (best taken while idle). */
+    suspend fun backup(distro: LinuxDistro): Backup = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            check(distro.bundled || isInstalled(distro)) { "${distro.displayName} is not installed" }
+            val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+            val part = File(backupDir, "${distro.id}-$stamp.tar.gz.part")
+            val ctx = coroutineContext
+            try {
+                part.outputStream().use { DistroBackup.backup(dirOf(distro), it) { !ctx.isActiveSafe() } }
+                val done = File(backupDir, part.name.removeSuffix(".part"))
+                if (!part.renameTo(done)) throw IOException("could not finalize backup")
+                Backup(done, distro, done.lastModified(), done.length())
+            } catch (t: Throwable) {
+                part.delete(); throw t
+            }
+        }
+    }
+
+    /** Replaces [backup]'s distribution with the archived state. Not allowed for the running one. */
+    suspend fun restore(backup: Backup) = withContext(Dispatchers.IO) {
+        val distro = backup.distro
+        check(distro != running) { "Switch to another distribution before restoring ${distro.displayName}" }
+        mutex.withLock {
+            val staging = File(context.filesDir, distro.dirName + ".staging")
+            staging.deleteRecursively()
+            val ctx = coroutineContext
+            try {
+                DistroBackup.restore(backup.file, staging) { !ctx.isActiveSafe() }
+                prepareLayout(staging)
+                val target = dirOf(distro)
+                target.deleteRecursively()
+                if (!staging.renameTo(target)) throw IOException("could not move restored rootfs into place")
+            } catch (t: Throwable) {
+                staging.deleteRecursively(); throw t
+            }
+        }
+    }
+
+    fun deleteBackup(backup: Backup) { backup.file.delete() }
+
     /** Removes a downloaded distribution. Alpine and the running distribution cannot be removed. */
     suspend fun remove(distro: LinuxDistro) = withContext(Dispatchers.IO) {
         require(!distro.bundled) { "${distro.displayName} ships with the app and cannot be removed" }

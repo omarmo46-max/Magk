@@ -36,6 +36,9 @@ data class LinuxEnvironmentUiState(
     val restartPending: Boolean = false,
     val exposeSharedStorage: Boolean = false,
     val hasAllFilesAccess: Boolean = false,
+    val backups: List<DistroManager.Backup> = emptyList(),
+    /** A backup or restore is running. */
+    val backupBusy: Boolean = false,
 )
 
 class LinuxEnvironmentViewModel : ViewModel() {
@@ -60,9 +63,11 @@ class LinuxEnvironmentViewModel : ViewModel() {
                     )
                 }
             }
+            val backups = withContext(Dispatchers.IO) { manager.listBackups() }
             _uiState.update {
                 it.copy(
                     rows = rows,
+                    backups = backups,
                     restartPending = manager.selected != manager.running,
                     exposeSharedStorage = manager.exposeSharedStorage,
                     hasAllFilesAccess = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager(),
@@ -113,6 +118,36 @@ class LinuxEnvironmentViewModel : ViewModel() {
         // Applies to every shell started from now on.
         PRootKernel.applySharedStorageBind(context)
         refresh(context)
+    }
+
+    fun backup(context: Context, distro: LinuxDistro) = runBackupJob(context) {
+        DistroManager.getInstance(context).backup(distro)
+    }
+
+    fun restore(context: Context, backup: DistroManager.Backup) = runBackupJob(context) {
+        DistroManager.getInstance(context).restore(backup)
+    }
+
+    fun deleteBackup(context: Context, backup: DistroManager.Backup) {
+        DistroManager.getInstance(context).deleteBackup(backup)
+        refresh(context)
+    }
+
+    private fun runBackupJob(context: Context, block: suspend () -> Unit) {
+        if (job?.isActive == true) return
+        job = viewModelScope.launch {
+            _uiState.update { it.copy(backupBusy = true, error = null) }
+            try {
+                block()
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                _uiState.update { it.copy(error = t.message ?: t.javaClass.simpleName) }
+            } finally {
+                _uiState.update { it.copy(backupBusy = false) }
+                refresh(context)
+            }
+        }
     }
 
     fun dismissError() = _uiState.update { it.copy(error = null) }

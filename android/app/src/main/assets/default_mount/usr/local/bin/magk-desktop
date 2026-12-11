@@ -5,6 +5,8 @@
 #   magk-desktop start [WxH]        start on display :1 (default 1280x720)
 #   magk-desktop stop | status
 #   magk-desktop password           change the VNC password
+#   magk-desktop view               open the desktop inside the phone browser
+#                                   (noVNC on 127.0.0.1:6080, no VNC app needed)
 #
 # View it with any VNC viewer app on the phone at 127.0.0.1:5901.
 # The server only listens on localhost; use an SSH tunnel from a computer:
@@ -15,9 +17,9 @@ die() { echo "magk-desktop: $*" >&2; exit 1; }
 
 install_desktop() {
     if [ "$(magk-pkg manager)" = apt ]; then
-        magk-pkg install xfce4 xfce4-terminal dbus-x11 tigervnc-standalone-server tigervnc-tools fonts-dejavu-core
+        magk-pkg install xfce4 xfce4-terminal dbus-x11 tigervnc-standalone-server tigervnc-tools fonts-dejavu-core novnc python3-websockify
     else
-        magk-pkg install xfce4 xfce4-terminal dbus tigervnc font-dejavu
+        magk-pkg install xfce4 xfce4-terminal dbus tigervnc font-dejavu novnc py3-websockify
     fi
     mkdir -p /root/.vnc
     cat > /root/.vnc/xstartup <<'XS'
@@ -52,11 +54,22 @@ case "$cmd" in
         rm -f "/tmp/.X$DISPLAY_NUM-lock" "/tmp/.X11-unix/X$DISPLAY_NUM"
         vncserver ":$DISPLAY_NUM" -geometry "$geometry" -depth 24 -localhost yes -rfbauth /root/.vnc/passwd -xstartup /root/.vnc/xstartup
         echo "Desktop running. Open a VNC viewer at 127.0.0.1:$((5900 + DISPLAY_NUM))" ;;
-    stop) vncserver -kill ":$DISPLAY_NUM" ;;
+    view)
+        [ -d /usr/share/novnc ] || die "noVNC not installed — run 'magk-desktop install'"
+        "$0" status | grep -q running || "$0" start
+        if ! magk-service status novnc 2>/dev/null | grep -q running; then
+            ws=$(command -v websockify || echo "python3 -m websockify")
+            magk-service add novnc "$ws --web /usr/share/novnc 127.0.0.1:6080 127.0.0.1:$((5900 + DISPLAY_NUM))" >/dev/null
+            magk-service start novnc >/dev/null
+        fi
+        url="http://127.0.0.1:6080/vnc.html?autoconnect=1&resize=scale"
+        echo "Desktop in the browser: $url"
+        command -v magk-open >/dev/null 2>&1 && magk-open "$url" || true ;;
+    stop) magk-service stop novnc >/dev/null 2>&1 || true; vncserver -kill ":$DISPLAY_NUM" ;;
     status)
         if [ -e "/tmp/.X11-unix/X$DISPLAY_NUM" ] || pgrep -f "Xvnc.*:$DISPLAY_NUM" >/dev/null 2>&1; then
             echo "running on 127.0.0.1:$((5900 + DISPLAY_NUM))"
         else echo "stopped"; fi ;;
-    -h|--help|help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h|--help|help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
     *) die "unknown command '$cmd' (try: magk-desktop help)" ;;
 esac

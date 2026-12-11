@@ -150,7 +150,8 @@ Tools available inside every distribution:
 - `magk-pkg install|remove|search|update|upgrade` — one command for `apk` and `apt`.
 - `magk-service add|start|stop|status|logs|enable` — background services (no init under PRoot).
 - `magk-sshd setup --key "<pubkey>"` / `start` — SSH into the sandbox on port 8022.
-- `magk-desktop install` / `start` — XFCE desktop over VNC at `127.0.0.1:5901`.
+- `magk-desktop install` / `start` / `view` — XFCE desktop over VNC (`127.0.0.1:5901`), or inside the phone browser through noVNC (`view`).
+- Backups: back up any distribution and restore it later from the Linux Environment screen.
 - Optional `/sdcard` (off by default; needs All files access), like `termux-setup-storage`.
 
 Not possible on stock Android, in Magk or Termux: real root, systemd, Docker, kernel modules.

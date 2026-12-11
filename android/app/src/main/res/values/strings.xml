@@ -2763,4 +2763,10 @@
     <string name="linux_env_tool_sshd">SSH into the sandbox from a computer (port 8022)</string>
     <string name="linux_env_tool_desktop">XFCE desktop over VNC (127.0.0.1:5901)</string>
     <string name="linux_env_tool_doctor">Check the sandbox and report problems</string>
+    <string name="linux_env_backup">Back up</string>
+    <string name="linux_env_backups_section">Backups</string>
+    <string name="linux_env_backups_empty">No backups yet. Use Back up on a distribution.</string>
+    <string name="linux_env_restore">Restore</string>
+    <string name="linux_env_restore_title">Restore %1$s?</string>
+    <string name="linux_env_restore_message">The current contents of this distribution will be replaced by the backup. Shared folders are not affected.</string>
 </resources>

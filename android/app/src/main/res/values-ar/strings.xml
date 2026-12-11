@@ -2611,4 +2611,10 @@
     <string name="linux_env_tool_sshd">الدخول إلى البيئة عبر SSH من الكمبيوتر (المنفذ 8022)</string>
     <string name="linux_env_tool_desktop">سطح مكتب XFCE عبر VNC ‏(127.0.0.1:5901)</string>
     <string name="linux_env_tool_doctor">فحص البيئة والإبلاغ عن المشاكل</string>
+    <string name="linux_env_backup">نسخ احتياطي</string>
+    <string name="linux_env_backups_section">النسخ الاحتياطية</string>
+    <string name="linux_env_backups_empty">لا توجد نسخ احتياطية بعد. استخدم «نسخ احتياطي» على أي توزيعة.</string>
+    <string name="linux_env_restore">استعادة</string>
+    <string name="linux_env_restore_title">استعادة %1$s؟</string>
+    <string name="linux_env_restore_message">سيُستبدل المحتوى الحالي لهذه التوزيعة بالنسخة الاحتياطية. المجلدات المشتركة لن تتأثر.</string>
 </resources>
