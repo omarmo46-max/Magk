@@ -2723,4 +2723,44 @@
     <string name="mcp_dcr_registration_unreadable">The registration response could not be read.</string>
     <string name="mcp_dcr_http_status">%1$s returned HTTP %2$d.</string>
     <string name="mcp_dcr_unreadable">%1$s returned data that could not be read.</string>
+
+    <!-- Linux Environment (distributions, /sdcard, tools) -->
+    <string name="rootfs_linux_env_label">Linux Environment</string>
+    <string name="rootfs_linux_env_description">Distribution (Alpine, Debian, Ubuntu), /sdcard and tools</string>
+    <string name="linux_env_title">Linux Environment</string>
+    <string name="linux_env_distros_section">Distributions</string>
+    <string name="linux_env_distros_footer">Each distribution keeps its own packages and /root. Workspace, memory, skills and mounted folders are shared by all of them. Debian and Ubuntu (glibc) run prebuilt binaries that Alpine (musl) cannot.</string>
+    <string name="linux_env_restart_section">Restart required</string>
+    <string name="linux_env_restart_needed">Restart Magk to switch the sandbox to the selected distribution.</string>
+    <string name="linux_env_restart_now">Restart now</string>
+    <string name="linux_env_status_running">In use</string>
+    <string name="linux_env_status_running_until_restart">In use until restart</string>
+    <string name="linux_env_status_after_restart">Selected — used after restart</string>
+    <string name="linux_env_status_installed">Installed</string>
+    <string name="linux_env_status_not_installed">Not installed</string>
+    <string name="linux_env_install">Download</string>
+    <string name="linux_env_reinstall">Reinstall</string>
+    <string name="linux_env_use">Use</string>
+    <string name="linux_env_remove">Remove</string>
+    <string name="linux_env_cancel">Cancel</string>
+    <string name="linux_env_ok">OK</string>
+    <string name="linux_env_remove_title">Remove %1$s?</string>
+    <string name="linux_env_remove_message">Its packages and its /root folder will be deleted. Shared folders (workspace, memory, skills, mounted folders) are not affected.</string>
+    <string name="linux_env_error_title">Something went wrong</string>
+    <string name="linux_env_progress_resolving">Finding the latest official image…</string>
+    <string name="linux_env_progress_downloading">Downloading %1$s</string>
+    <string name="linux_env_progress_verifying">Verifying SHA-256…</string>
+    <string name="linux_env_progress_extracting">Extracting… %1$d files</string>
+    <string name="linux_env_progress_finalizing">Finishing setup…</string>
+    <string name="linux_env_storage_section">Shared storage</string>
+    <string name="linux_env_sdcard_label">Phone storage at /sdcard</string>
+    <string name="linux_env_sdcard_description">The agent can read and change all files in your phone storage. Applies to new shells.</string>
+    <string name="linux_env_sdcard_needs_access">Requires All files access (Settings &gt; Mounted Folders).</string>
+    <string name="linux_env_tools_section">Tools in the sandbox</string>
+    <string name="linux_env_tool_bootstrap">Install a ready toolset: git, compilers, Python, Node.js (profiles: core, dev, python, node, net, full)</string>
+    <string name="linux_env_tool_pkg">One package command for apk and apt (install, remove, search, update)</string>
+    <string name="linux_env_tool_service">Run background services and start them automatically</string>
+    <string name="linux_env_tool_sshd">SSH into the sandbox from a computer (port 8022)</string>
+    <string name="linux_env_tool_desktop">XFCE desktop over VNC (127.0.0.1:5901)</string>
+    <string name="linux_env_tool_doctor">Check the sandbox and report problems</string>
 </resources>

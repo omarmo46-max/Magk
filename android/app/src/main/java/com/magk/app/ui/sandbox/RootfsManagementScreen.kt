@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,6 +63,7 @@ fun RootfsManagementScreen(
     onBack: () -> Unit,
     onBrowseFiles: () -> Unit,
     onMirrorCategoryClick: (MirrorCategory) -> Unit = {},
+    onLinuxEnvironmentClick: () -> Unit = {},
     viewModel: RootfsManagementViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -147,6 +149,24 @@ fun RootfsManagementScreen(
                         colors = transparentListItemColors(),
                     )
                 }
+            }
+
+            // --- Linux Environment (distribution, /sdcard, tools) ---
+            SettingsSection(title = stringResource(R.string.rootfs_linux_env_label)) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.rootfs_linux_env_label)) },
+                    supportingContent = { Text(stringResource(R.string.rootfs_linux_env_description)) },
+                    leadingContent = {
+                        Icon(Icons.Filled.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    },
+                    trailingContent = {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickableListItem(onClick = onLinuxEnvironmentClick),
+                    colors = transparentListItemColors(),
+                )
             }
 
             if (state.isInstalled) {

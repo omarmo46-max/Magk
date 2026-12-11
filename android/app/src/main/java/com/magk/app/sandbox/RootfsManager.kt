@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import com.magk.app.sandbox.distro.DistroInstallProgress
+import com.magk.app.sandbox.distro.DistroManager
+import com.magk.app.sandbox.distro.LinuxDistro
 import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -39,7 +42,14 @@ sealed class RootfsInstallState {
  */
 class RootfsManager private constructor(private val context: Context) {
 
-    val rootfsDir: File = File(context.filesDir, "alpine-rootfs")
+    /**
+     * Distribution this process runs (Alpine unless the user installed and
+     * selected another one in Settings > Linux Environment). Fixed for the
+     * process lifetime; Alpine keeps its original `alpine-rootfs` directory.
+     */
+    val activeDistro: LinuxDistro = DistroManager.resolveActiveAtStartup(context)
+
+    val rootfsDir: File = File(context.filesDir, activeDistro.dirName)
     val prootBinary: File = File(context.applicationInfo.nativeLibraryDir, "libproot.so")
 
     private val archFile: File get() = File(rootfsDir, ".arch")
@@ -82,53 +92,75 @@ class RootfsManager private constructor(private val context: Context) {
             }
             rootfsDir.mkdirs()
 
-            // Extract rootfs from assets.
-            // AAPT may decompress .tar.gz → .tar automatically, so try both names.
-            val assetName = try {
-                context.assets.open(ROOTFS_ASSET).close()
-                ROOTFS_ASSET
-            } catch (_: java.io.FileNotFoundException) {
-                try {
-                    context.assets.open(ROOTFS_ASSET_TAR).close()
-                    ROOTFS_ASSET_TAR
+            if (activeDistro.bundled) {
+                // Extract rootfs from assets.
+                // AAPT may decompress .tar.gz → .tar automatically, so try both names.
+                val assetName = try {
+                    context.assets.open(ROOTFS_ASSET).close()
+                    ROOTFS_ASSET
                 } catch (_: java.io.FileNotFoundException) {
+                    try {
+                        context.assets.open(ROOTFS_ASSET_TAR).close()
+                        ROOTFS_ASSET_TAR
+                    } catch (_: java.io.FileNotFoundException) {
+                        throw java.io.FileNotFoundException(
+                            "The Linux sandbox image is missing from this build (assets/$ROOTFS_ASSET). " +
+                            "Rebuild the app so the Gradle task fetchAlpineRootfs can download it " +
+                            "(see README: Building from source)."
+                        )
+                    }
+                }
+                if (!prootBinary.exists()) {
                     throw java.io.FileNotFoundException(
-                        "The Linux sandbox image is missing from this build (assets/$ROOTFS_ASSET). " +
-                        "Rebuild the app so the Gradle task fetchAlpineRootfs can download it " +
-                        "(see README: Building from source)."
+                        "The PRoot binary (libproot.so) is missing from this build. " +
+                        "Run deps/build_proot.sh and rebuild (see README: Building from source)."
                     )
                 }
-            }
-            if (!prootBinary.exists()) {
-                throw java.io.FileNotFoundException(
-                    "The PRoot binary (libproot.so) is missing from this build. " +
-                    "Run deps/build_proot.sh and rebuild (see README: Building from source)."
-                )
-            }
 
-            // Asset size for progress calculation — compressed length (for .gz)
-            // or uncompressed length (for .tar). openFd() fails for 0-length
-            // assets on some devices; fall back to 0 which disables progress.
-            val assetTotal: Long = try {
-                context.assets.openFd(assetName).use { it.length }
-            } catch (_: Exception) { 0L }
+                // Asset size for progress calculation — compressed length (for .gz)
+                // or uncompressed length (for .tar). openFd() fails for 0-length
+                // assets on some devices; fall back to 0 which disables progress.
+                val assetTotal: Long = try {
+                    context.assets.openFd(assetName).use { it.length }
+                } catch (_: Exception) { 0L }
 
-            // Emit an initial 0% so the UI flips from Preparing → progress bar.
-            _installState.value = RootfsInstallState.Extracting(0f)
+                // Emit an initial 0% so the UI flips from Preparing → progress bar.
+                _installState.value = RootfsInstallState.Extracting(0f)
 
-            context.assets.open(assetName).use { rawAsset ->
-                // Wrap the ASSET stream (not the gzip stream) so progress tracks
-                // compressed bytes consumed — monotonic and matches the size we
-                // have a total for. Throttle updates to avoid flooding the StateFlow.
-                val progressStream = ProgressInputStream(rawAsset, assetTotal) { fraction ->
-                    _installState.value = RootfsInstallState.Extracting(fraction)
-                }
-                if (assetName.endsWith(".gz")) {
-                    GZIPInputStream(progressStream).use { gzipStream ->
-                        extractTar(gzipStream, rootfsDir)
+                context.assets.open(assetName).use { rawAsset ->
+                    // Wrap the ASSET stream (not the gzip stream) so progress tracks
+                    // compressed bytes consumed — monotonic and matches the size we
+                    // have a total for. Throttle updates to avoid flooding the StateFlow.
+                    val progressStream = ProgressInputStream(rawAsset, assetTotal) { fraction ->
+                        _installState.value = RootfsInstallState.Extracting(fraction)
                     }
-                } else {
-                    extractTar(progressStream, rootfsDir)
+                    if (assetName.endsWith(".gz")) {
+                        GZIPInputStream(progressStream).use { gzipStream ->
+                            extractTar(gzipStream, rootfsDir)
+                        }
+                    } else {
+                        extractTar(progressStream, rootfsDir)
+                    }
+                }
+            } else {
+                // Downloaded glibc distribution (Debian / Ubuntu): fetch the
+                // official tarball, verify SHA-256, extract with chroot-safe
+                // path handling. Download maps to 0..50%, extraction 50..99%.
+                if (!prootBinary.exists()) {
+                    throw java.io.FileNotFoundException(
+                        "The PRoot binary (libproot.so) is missing from this build. " +
+                        "Run deps/build_proot.sh and rebuild (see README: Building from source)."
+                    )
+                }
+                _installState.value = RootfsInstallState.Extracting(0f)
+                DistroManager.getInstance(context).downloadAndExtract(activeDistro, rootfsDir) { p ->
+                    when (p) {
+                        is DistroInstallProgress.Downloading ->
+                            p.fraction?.let { _installState.value = RootfsInstallState.Extracting((it * 0.5f).coerceIn(0f, 0.5f)) }
+                        is DistroInstallProgress.Extracting ->
+                            _installState.value = RootfsInstallState.Extracting((0.5f + p.entries / 12000f).coerceAtMost(0.99f))
+                        else -> Unit
+                    }
                 }
             }
 

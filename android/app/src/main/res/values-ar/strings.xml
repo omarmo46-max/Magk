@@ -2571,4 +2571,44 @@
     <string name="mcp_dcr_registration_unreadable">تعذّرت قراءة استجابة التسجيل.</string>
     <string name="mcp_dcr_http_status">أعاد %1$s الرمز HTTP %2$d.</string>
     <string name="mcp_dcr_unreadable">أعاد %1$s بيانات تعذّرت قراءتها.</string>
+
+    <!-- Linux Environment (distributions, /sdcard, tools) -->
+    <string name="rootfs_linux_env_label">بيئة لينكس</string>
+    <string name="rootfs_linux_env_description">التوزيعة (Alpine وDebian وUbuntu) و‎/sdcard والأدوات</string>
+    <string name="linux_env_title">بيئة لينكس</string>
+    <string name="linux_env_distros_section">التوزيعات</string>
+    <string name="linux_env_distros_footer">لكل توزيعة حزمها ومجلد ‎/root الخاص بها. مساحة العمل والذاكرة والمهارات والمجلدات المربوطة مشتركة بين الجميع. توزيعتا Debian وUbuntu ‏(glibc) تشغّلان برامج جاهزة لا تعمل على Alpine ‏(musl).</string>
+    <string name="linux_env_restart_section">يلزم إعادة التشغيل</string>
+    <string name="linux_env_restart_needed">أعد تشغيل Magk لتعمل البيئة بالتوزيعة المختارة.</string>
+    <string name="linux_env_restart_now">إعادة التشغيل الآن</string>
+    <string name="linux_env_status_running">قيد الاستخدام</string>
+    <string name="linux_env_status_running_until_restart">قيد الاستخدام حتى إعادة التشغيل</string>
+    <string name="linux_env_status_after_restart">مختارة — تُستخدم بعد إعادة التشغيل</string>
+    <string name="linux_env_status_installed">مثبّتة</string>
+    <string name="linux_env_status_not_installed">غير مثبّتة</string>
+    <string name="linux_env_install">تنزيل</string>
+    <string name="linux_env_reinstall">إعادة التثبيت</string>
+    <string name="linux_env_use">استخدام</string>
+    <string name="linux_env_remove">حذف</string>
+    <string name="linux_env_cancel">إلغاء</string>
+    <string name="linux_env_ok">حسنًا</string>
+    <string name="linux_env_remove_title">حذف %1$s؟</string>
+    <string name="linux_env_remove_message">سيتم حذف حزمها ومجلد ‎/root الخاص بها. المجلدات المشتركة (مساحة العمل والذاكرة والمهارات والمجلدات المربوطة) لن تتأثر.</string>
+    <string name="linux_env_error_title">حدث خطأ</string>
+    <string name="linux_env_progress_resolving">جارٍ البحث عن أحدث نسخة رسمية…</string>
+    <string name="linux_env_progress_downloading">جارٍ التنزيل %1$s</string>
+    <string name="linux_env_progress_verifying">جارٍ التحقق من SHA-256…</string>
+    <string name="linux_env_progress_extracting">جارٍ فك الضغط… %1$d ملف</string>
+    <string name="linux_env_progress_finalizing">جارٍ إنهاء الإعداد…</string>
+    <string name="linux_env_storage_section">التخزين المشترك</string>
+    <string name="linux_env_sdcard_label">تخزين الهاتف في ‎/sdcard</string>
+    <string name="linux_env_sdcard_description">يستطيع الوكيل قراءة وتعديل كل الملفات في تخزين هاتفك. يُطبّق على الجلسات الجديدة.</string>
+    <string name="linux_env_sdcard_needs_access">يتطلب صلاحية الوصول لكل الملفات (الإعدادات &gt; المجلدات المربوطة).</string>
+    <string name="linux_env_tools_section">الأدوات داخل البيئة</string>
+    <string name="linux_env_tool_bootstrap">تثبيت أدوات جاهزة: git والمترجمات وPython وNode.js (الملفات: core وdev وpython وnode وnet وfull)</string>
+    <string name="linux_env_tool_pkg">أمر واحد للحزم يعمل مع apk وapt (تثبيت، حذف، بحث، تحديث)</string>
+    <string name="linux_env_tool_service">تشغيل خدمات في الخلفية وبدؤها تلقائيًا</string>
+    <string name="linux_env_tool_sshd">الدخول إلى البيئة عبر SSH من الكمبيوتر (المنفذ 8022)</string>
+    <string name="linux_env_tool_desktop">سطح مكتب XFCE عبر VNC ‏(127.0.0.1:5901)</string>
+    <string name="linux_env_tool_doctor">فحص البيئة والإبلاغ عن المشاكل</string>
 </resources>

@@ -1,0 +1,87 @@
+#!/bin/sh
+# magk-sshd — SSH server into the Magk sandbox (like sshd in Termux).
+#
+#   magk-sshd setup [--port N] [--key "ssh-ed25519 AAAA..."] [--password]
+#   magk-sshd start | stop | status | enable | disable
+#
+# Listens on port 8022 by default (ports < 1024 are not allowed for apps).
+# Connect from a computer on the same network:   ssh -p 8022 root@<phone-ip>
+# Authentication is by public key (recommended, --key) and/or password
+# (--password asks for one). Root login is limited to these methods.
+set -e
+CONF=/etc/ssh/sshd_config.d/magk.conf
+PORT_FILE=/etc/magk/sshd.port
+die() { echo "magk-sshd: $*" >&2; exit 1; }
+
+setup() {
+    port=8022; key=""; pw=0
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --port) port=$2; shift 2 ;;
+            --key) key=$2; shift 2 ;;
+            --password) pw=1; shift ;;
+            *) die "unknown option $1" ;;
+        esac
+    done
+    case "$port" in ''|*[!0-9]*) die "invalid port" ;; esac
+    [ "$port" -ge 1024 ] || die "use a port >= 1024 (Android forbids lower ones for apps)"
+
+    command -v sshd >/dev/null 2>&1 || command -v /usr/sbin/sshd >/dev/null 2>&1 || {
+        if [ "$(magk-pkg manager)" = apt ]; then magk-pkg install openssh-server; else magk-pkg install openssh-server openssh-keygen 2>/dev/null || magk-pkg install openssh; fi
+    }
+    ssh-keygen -A >/dev/null
+    mkdir -p /etc/ssh/sshd_config.d /run/sshd /var/empty /etc/magk /root/.ssh
+    chmod 700 /root/.ssh
+    grep -q '^Include /etc/ssh/sshd_config.d/\*.conf' /etc/ssh/sshd_config 2>/dev/null ||
+        sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config
+
+    auth="PubkeyAuthentication yes"
+    if [ "$pw" = 1 ]; then
+        echo "Set a password for root (used for SSH logins):"
+        passwd root
+        auth="$auth
+PasswordAuthentication yes
+PermitRootLogin yes"
+    else
+        auth="$auth
+PasswordAuthentication no
+PermitRootLogin prohibit-password"
+    fi
+    if [ -n "$key" ]; then
+        touch /root/.ssh/authorized_keys; chmod 600 /root/.ssh/authorized_keys
+        grep -qxF "$key" /root/.ssh/authorized_keys || echo "$key" >> /root/.ssh/authorized_keys
+    fi
+    [ "$pw" = 1 ] || [ -s /root/.ssh/authorized_keys ] ||
+        die "no login method: pass --key \"<public key>\" and/or --password"
+
+    cat > "$CONF" <<CONF
+# Written by magk-sshd
+Port $port
+$auth
+UsePAM no
+PrintMotd no
+CONF
+    echo "$port" > "$PORT_FILE"
+    sshd_bin=$(command -v sshd || echo /usr/sbin/sshd)
+    "$sshd_bin" -t || die "sshd configuration test failed"
+    magk-service add sshd "$sshd_bin -D -e" >/dev/null
+    echo "SSH configured on port $port. Start it with: magk-sshd start"
+}
+
+ip_hint() {
+    ip -4 -o addr show 2>/dev/null | awk '$2!="lo"{sub(/\/.*/,"",$4);print $4}' | head -1
+}
+
+cmd=${1:-status}; [ $# -gt 0 ] && shift
+case "$cmd" in
+    setup) setup "$@" ;;
+    start)
+        [ -f "$CONF" ] || die "run 'magk-sshd setup' first"
+        magk-service start sshd
+        port=$(cat "$PORT_FILE" 2>/dev/null || echo 8022)
+        ipaddr=$(ip_hint); [ -n "$ipaddr" ] || ipaddr="<phone-ip>"
+        echo "Connect with: ssh -p $port root@$ipaddr" ;;
+    stop|status|enable|disable) magk-service "$cmd" sshd ;;
+    -h|--help|help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) die "unknown command '$cmd' (try: magk-sshd help)" ;;
+esac

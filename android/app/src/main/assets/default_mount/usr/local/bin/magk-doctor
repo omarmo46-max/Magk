@@ -18,8 +18,11 @@ echo "== Magk sandbox check =="
 # 1. Linux userland
 if [ -r /etc/alpine-release ]; then
     pass "Alpine Linux $(cat /etc/alpine-release) ($(uname -m))"
+elif [ -r /etc/os-release ]; then
+    # shellcheck source=/dev/null
+    pass "$(. /etc/os-release && echo "${PRETTY_NAME:-$ID}") ($(uname -m))"
 else
-    fail "Alpine rootfs not found (/etc/alpine-release)" "reinstall the sandbox from Settings"
+    fail "Linux rootfs not recognized (no /etc/alpine-release or /etc/os-release)" "reinstall the sandbox from Settings"
 fi
 
 # 2. Shell and writable scratch space
@@ -34,12 +37,16 @@ rm -f "$t"
 # 3. Package manager
 if command -v apk >/dev/null 2>&1; then
     pass "package manager: $(apk --version 2>/dev/null | head -1)"
+elif command -v apt-get >/dev/null 2>&1; then
+    pass "package manager: $(apt-get --version 2>/dev/null | head -1)"
 else
-    fail "apk not found"
+    fail "no package manager found (apk / apt)"
 fi
 
 # 4. Network interface listing (rtnetlink). Android blocks it; PRoot's --fake-netlink answers instead.
-if out=$(ip addr 2>&1); then
+if ! command -v ip >/dev/null 2>&1; then
+    info "ip not installed - skipped interface check (install: magk-bootstrap net)"
+elif out=$(ip addr 2>&1); then
     if printf '%s\n' "$out" | grep -q 'inet '; then
         pass "network interfaces can be listed (ip addr)"
     else

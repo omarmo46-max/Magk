@@ -129,6 +129,7 @@ object Routes {
     const val RESTORE_SERVERS = "restore_servers"
     const val SESSION_STORAGE_DETAIL = "session_storage/{sessionId}"
     const val ROOTFS_MANAGEMENT = "rootfs_management"
+    const val LINUX_ENVIRONMENT = "linux_environment"
     const val MIRROR_CATEGORY_DETAIL = "mirror_category/{categoryKey}"
     fun mirrorCategoryDetail(categoryKey: String) = "mirror_category/$categoryKey"
     const val FILE_BROWSER = "file_browser"
@@ -1171,7 +1172,12 @@ fun AppNavigation(
                 onMirrorCategoryClick = { category ->
                     navController.safeNavigate(Routes.mirrorCategoryDetail(category.key))
                 },
+                onLinuxEnvironmentClick = { navController.safeNavigate(Routes.LINUX_ENVIRONMENT) },
             )
+        }
+
+        composable(Routes.LINUX_ENVIRONMENT) {
+            com.magk.app.ui.sandbox.LinuxEnvironmentScreen(onBack = { navController.safePopBackStack() })
         }
 
         composable(

@@ -126,6 +126,35 @@ make it complete on a stock Android device:
 The app only passes PRoot options the bundled binary lists in `--help`
 (`ProotCapabilities`), so a PRoot without the extensions still starts a shell.
 
+### Linux distributions and environment tools
+
+**Settings → Rootfs Management → Linux Environment** chooses what the sandbox runs:
+
+| Distribution | libc | Packages | Source |
+|---|---|---|---|
+| Alpine Linux (default) | musl | `apk` | bundled in the APK |
+| Debian 13 (trixie) | glibc | `apt` | official Debian images (debuerreotype), downloaded on demand |
+| Ubuntu 24.04 LTS | glibc | `apt` | Canonical Ubuntu Base, downloaded on demand |
+
+Debian/Ubuntu run prebuilt binaries that need glibc (manylinux wheels, Playwright,
+prebuilt Node/Go/Rust tools). Downloads are verified against the publisher's SHA-256,
+extracted into a staging directory with chroot-safe path handling
+(`sandbox/distro/SafeTarExtractor.kt`) and moved into place only when complete.
+Each distribution keeps its own packages and `/root`; workspace, memory, skills and
+mounted folders are shared. Switching applies after an app restart; if the selected
+distribution is missing, the app falls back to Alpine.
+
+Tools available inside every distribution:
+
+- `magk-bootstrap [core|dev|python|node|net|full]` — install a ready toolset.
+- `magk-pkg install|remove|search|update|upgrade` — one command for `apk` and `apt`.
+- `magk-service add|start|stop|status|logs|enable` — background services (no init under PRoot).
+- `magk-sshd setup --key "<pubkey>"` / `start` — SSH into the sandbox on port 8022.
+- `magk-desktop install` / `start` — XFCE desktop over VNC at `127.0.0.1:5901`.
+- Optional `/sdcard` (off by default; needs All files access), like `termux-setup-storage`.
+
+Not possible on stock Android, in Magk or Termux: real root, systemd, Docker, kernel modules.
+
 ---
 
 ## Acknowledgements

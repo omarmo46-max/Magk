@@ -288,7 +288,30 @@ object PRootKernel {
             val hostDir = File(globalBase, subdir).also { it.mkdirs() }
             bindMounts["/var/magk/$subdir"] = hostDir.absolutePath
         }
+        applySharedStorageBind(context)
     }
+
+    /**
+     * Optional `/sdcard` inside the guest (Settings > Linux Environment, off by
+     * default), like Termux's `termux-setup-storage`. Only bound when the user
+     * turned it on AND the app holds All Files Access; otherwise any previous
+     * bind is dropped so the guest never sees a filtered or empty view.
+     */
+    fun applySharedStorageBind(context: Context) {
+        val wanted = com.magk.app.sandbox.distro.DistroManager.exposeSharedStorage(context)
+        val granted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
+        if (wanted && granted) {
+            @Suppress("DEPRECATION")
+            val storage = Environment.getExternalStorageDirectory()
+            File(RootfsManager.getInstance(context).rootfsDir, "sdcard").mkdirs()
+            bindMounts[SDCARD_LINUX_PATH] = storage.absolutePath
+            Log.i(TAG, "shared storage bound: ${storage.absolutePath} -> $SDCARD_LINUX_PATH")
+        } else {
+            bindMounts.remove(SDCARD_LINUX_PATH)
+        }
+    }
+
+    private const val SDCARD_LINUX_PATH = "/sdcard"
 
     fun removeBindMount(linuxPath: String) {
         bindMounts.remove(linuxPath)
