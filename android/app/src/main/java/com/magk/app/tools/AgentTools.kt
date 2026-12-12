@@ -136,13 +136,19 @@ object AgentTools {
             "`magk-desktop view` for noVNC in the phone browser with no app needed) into this same " +
             "sandbox, for when the user wants to work from a computer or needs a GUI app; " +
             "`magk-doctor` — diagnoses sandbox/network problems, run this first when something in the " +
-            "shell is failing unexpectedly. " +
+            "shell is failing unexpectedly; `magk-selftest` runs magk-doctor plus a check of every " +
+            "other tool listed here in one go — use it instead of magk-doctor alone for a broad " +
+            "\"is everything working?\" question (it explicitly does not cover Scheduled Tasks, MCP " +
+            "connectors, memory, or permissions, since those live in the app itself, not this sandbox). " +
             "Debian/Ubuntu (glibc) run prebuilt binaries that Alpine (musl) cannot, e.g. Playwright's " +
             "bundled browsers, many manylinux Python wheels (torch, some ML stacks), and most " +
             "ready-made Node/Go/Rust binaries — if such a binary fails to run on Alpine with no clear " +
-            "error, that is usually why; tell the user they can switch to Debian/Ubuntu in Settings " +
-            "(it downloads once, keeps its own packages separately from Alpine, and needs an app " +
-            "restart to take effect) rather than fighting it on Alpine. " +
+            "error, that is usually why. You cannot switch distributions yourself (no shell command for " +
+            "it, and it needs an app restart you cannot trigger); tell the user the exact steps instead " +
+            "of describing it vaguely: \"1) Open Settings, 2) tap Storage (opens Rootfs Management), " +
+            "3) tap Linux Environment, 4) tap Download next to Debian or Ubuntu then Use, 5) tap " +
+            "Restart now\" — it downloads once and keeps its packages separate from Alpine, which stays " +
+            "untouched. " +
             "There is no real root, no systemd/init (use magk-service, not `service`/`systemctl`), " +
             "no Docker and no kernel modules — these are impossible in this sandbox on any distribution.",
         parameters = mapOf(
