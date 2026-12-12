@@ -152,6 +152,7 @@ Tools available inside every distribution:
 - `magk-sshd setup --key "<pubkey>"` / `start` — SSH into the sandbox on port 8022.
 - `magk-net` — the sandbox's LAN IP and, if signed into the device's embedded Tailscale (Settings > Tailscale, under the Network section), its Tailscale IP/name — reachable from anywhere on the internet, not just the current Wi-Fi, with nothing extra to configure. `magk-sshd start` prints both automatically.
 - `magk-desktop install` / `start` / `view` — XFCE desktop over VNC (`127.0.0.1:5901`), or inside the phone browser through noVNC (`view`).
+- `magk-selftest` — runs `magk-doctor` plus a check of every tool above in one go; the first thing to run (or ask the agent to run) after an update or a fresh install. Does NOT cover Scheduled Tasks, MCP connectors, memory, or permissions — those live in the app itself, not this sandbox.
 - Backups: back up any distribution and restore it later from the Linux Environment screen.
 
 ### Shell command guard (code-level, not the AI model)
