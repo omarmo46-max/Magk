@@ -7,6 +7,7 @@
 #
 # Listens on port 8022 by default (ports < 1024 are not allowed for apps).
 # Connect from a computer on the same network:   ssh -p 8022 root@<phone-ip>
+# Or from anywhere, if Tailscale is signed in (Settings > Network): see `magk-net`.
 #
 # The sshd service starts automatically (see /etc/profile.d/zz-magk-sshd-init.sh)
 # the first time a terminal opens, but with no key and no password configured
@@ -15,6 +16,7 @@
 # allow a connection, and `magk-sshd disable` (or remove the key/password) to
 # close it again. Root login is limited to these two methods.
 set -e
+# shellcheck disable=SC1091
 CONF=/etc/ssh/sshd_config.d/magk.conf
 PORT_FILE=/etc/magk/sshd.port
 die() { echo "magk-sshd: $*" >&2; exit 1; }
@@ -97,7 +99,11 @@ case "$cmd" in
         magk-service start sshd
         port=$(cat "$PORT_FILE" 2>/dev/null || echo 8022)
         ipaddr=$(ip_hint); [ -n "$ipaddr" ] || ipaddr="<phone-ip>"
-        echo "Connect with: ssh -p $port root@$ipaddr" ;;
+        echo "Connect (same network): ssh -p $port root@$ipaddr"
+        # shellcheck disable=SC1091
+        . /var/magk/network-info 2>/dev/null || true
+        [ "${TAILSCALE_RUNNING:-false}" = "true" ] && [ -n "${TAILSCALE_IP:-}" ] &&
+            echo "Connect (from anywhere, via Tailscale): ssh -p $port root@$TAILSCALE_IP" ;;
     stop|status|enable|disable) magk-service "$cmd" sshd ;;
     -h|--help|help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
     *) die "unknown command '$cmd' (try: magk-sshd help)" ;;

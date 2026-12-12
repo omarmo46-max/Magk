@@ -289,6 +289,7 @@ object PRootKernel {
             bindMounts["/var/magk/$subdir"] = hostDir.absolutePath
         }
         applySharedStorageBind(context)
+        SandboxNetworkInfo.refresh(context, RootfsManager.getInstance(context).rootfsDir)
     }
 
     /**
