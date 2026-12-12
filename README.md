@@ -128,7 +128,7 @@ The app only passes PRoot options the bundled binary lists in `--help`
 
 ### Linux distributions and environment tools
 
-**Settings → Rootfs Management → Linux Environment** chooses what the sandbox runs:
+**Settings → Storage → Linux Environment** (Storage opens the Rootfs Management screen) chooses what the sandbox runs:
 
 | Distribution | libc | Packages | Source |
 |---|---|---|---|
@@ -150,7 +150,7 @@ Tools available inside every distribution:
 - `magk-pkg install|remove|search|update|upgrade` — one command for `apk` and `apt`.
 - `magk-service add|start|stop|status|logs|enable` — background services (no init under PRoot).
 - `magk-sshd setup --key "<pubkey>"` / `start` — SSH into the sandbox on port 8022.
-- `magk-net` — the sandbox's LAN IP and, if signed into the device's embedded Tailscale (Settings > Network > Tailscale), its Tailscale IP/name — reachable from anywhere on the internet, not just the current Wi-Fi, with nothing extra to configure. `magk-sshd start` prints both automatically.
+- `magk-net` — the sandbox's LAN IP and, if signed into the device's embedded Tailscale (Settings > Tailscale, under the Network section), its Tailscale IP/name — reachable from anywhere on the internet, not just the current Wi-Fi, with nothing extra to configure. `magk-sshd start` prints both automatically.
 - `magk-desktop install` / `start` / `view` — XFCE desktop over VNC (`127.0.0.1:5901`), or inside the phone browser through noVNC (`view`).
 - Backups: back up any distribution and restore it later from the Linux Environment screen.
 

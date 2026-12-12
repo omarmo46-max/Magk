@@ -7,7 +7,7 @@
 #
 # Listens on port 8022 by default (ports < 1024 are not allowed for apps).
 # Connect from a computer on the same network:   ssh -p 8022 root@<phone-ip>
-# Or from anywhere, if Tailscale is signed in (Settings > Network): see `magk-net`.
+# Or from anywhere, if Tailscale is signed in (Settings > Tailscale, under the Network section): see `magk-net`.
 #
 # The sshd service starts automatically (see /etc/profile.d/zz-magk-sshd-init.sh)
 # the first time a terminal opens, but with no key and no password configured
