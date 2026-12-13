@@ -329,4 +329,5 @@ private fun progressText(p: DistroInstallProgress): Pair<String, Float?> = when 
     is DistroInstallProgress.Finalizing -> stringResource(R.string.linux_env_progress_finalizing) to null
 }
 
+@Composable
 private fun clearColors() = ListItemDefaults.colors(containerColor = Color.Transparent)
