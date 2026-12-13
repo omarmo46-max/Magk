@@ -1,0 +1,54 @@
+#!/bin/sh
+# magk-pkg — one package command for every Magk distribution.
+# Alpine uses apk, Debian/Ubuntu use apt; scripts and the agent can call
+# magk-pkg and stay portable across both.
+#
+#   magk-pkg install <pkg>...   magk-pkg remove <pkg>...
+#   magk-pkg update             magk-pkg upgrade
+#   magk-pkg search <term>      magk-pkg info <pkg>
+#   magk-pkg has <cmd>          magk-pkg manager
+set -e
+
+die() { echo "magk-pkg: $*" >&2; exit 1; }
+
+if command -v apt-get >/dev/null 2>&1; then PM=apt
+elif command -v apk >/dev/null 2>&1; then PM=apk
+else die "no supported package manager (apt/apk) found"; fi
+
+export DEBIAN_FRONTEND=noninteractive
+APT_STAMP=/var/lib/magk/apt-updated
+
+apt_refresh_if_stale() {
+    # Refresh indexes when they were never fetched or are older than 12h.
+    if [ ! -f "$APT_STAMP" ] || [ -n "$(find "$APT_STAMP" -mmin +720 2>/dev/null)" ]; then
+        apt-get update -q && mkdir -p "${APT_STAMP%/*}" && touch "$APT_STAMP"
+    fi
+}
+
+cmd=${1:-help}; [ $# -gt 0 ] && shift
+case "$cmd" in
+    manager) echo "$PM" ;;
+    update)
+        if [ "$PM" = apt ]; then apt-get update -q && mkdir -p "${APT_STAMP%/*}" && touch "$APT_STAMP"; else apk update; fi ;;
+    upgrade)
+        if [ "$PM" = apt ]; then apt_refresh_if_stale; apt-get -y -q upgrade; else apk upgrade; fi ;;
+    install|add)
+        [ $# -gt 0 ] || die "usage: magk-pkg install <pkg>..."
+        if [ "$PM" = apt ]; then apt_refresh_if_stale; apt-get install -y -q --no-install-recommends "$@"
+        else apk add --no-progress "$@"; fi ;;
+    remove|del)
+        [ $# -gt 0 ] || die "usage: magk-pkg remove <pkg>..."
+        if [ "$PM" = apt ]; then apt-get remove -y -q "$@"; else apk del "$@"; fi ;;
+    search)
+        [ $# -gt 0 ] || die "usage: magk-pkg search <term>"
+        if [ "$PM" = apt ]; then apt_refresh_if_stale; apt-cache search "$@"; else apk search -v "$@"; fi ;;
+    info)
+        [ $# -gt 0 ] || die "usage: magk-pkg info <pkg>"
+        if [ "$PM" = apt ]; then apt-cache show "$@"; else apk info -a "$@"; fi ;;
+    has)
+        [ $# -gt 0 ] || die "usage: magk-pkg has <command>"
+        command -v "$1" >/dev/null 2>&1 ;;
+    help|-h|--help)
+        sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) die "unknown command '$cmd' (try: magk-pkg help)" ;;
+esac

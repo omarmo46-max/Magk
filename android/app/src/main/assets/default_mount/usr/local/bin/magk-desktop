@@ -1,0 +1,78 @@
+#!/bin/sh
+# magk-desktop — graphical Linux desktop (XFCE over VNC) inside the sandbox.
+#
+#   magk-desktop install            install XFCE + TigerVNC (~400-700 MB)
+#   magk-desktop start [WxH]        install if needed, then start on :1 (default 1280x720)
+#   magk-desktop stop | status | enable | disable
+#   magk-desktop password           change the VNC password
+#   magk-desktop view               open the desktop inside the phone browser
+#                                   (noVNC on 127.0.0.1:6080, no VNC app needed)
+#
+# View it with any VNC viewer app on the phone at 127.0.0.1:5901.
+# The server only listens on localhost; use an SSH tunnel from a computer:
+#   ssh -p 8022 -L 5901:127.0.0.1:5901 root@<phone-ip>
+set -e
+DISPLAY_NUM=1
+die() { echo "magk-desktop: $*" >&2; exit 1; }
+
+install_desktop() {
+    if [ "$(magk-pkg manager)" = apt ]; then
+        magk-pkg install xfce4 xfce4-terminal dbus-x11 tigervnc-standalone-server tigervnc-tools fonts-dejavu-core novnc python3-websockify
+    else
+        magk-pkg install xfce4 xfce4-terminal dbus tigervnc font-dejavu novnc py3-websockify
+    fi
+    mkdir -p /root/.vnc
+    cat > /root/.vnc/xstartup <<'XS'
+#!/bin/sh
+unset SESSION_MANAGER DBUS_SESSION_BUS_ADDRESS
+export XDG_RUNTIME_DIR=/tmp/runtime-root
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+exec dbus-launch --exit-with-session startxfce4
+XS
+    chmod +x /root/.vnc/xstartup
+    [ -f /root/.vnc/passwd ] || set_password
+    echo "Desktop installed. Start it with: magk-desktop start"
+}
+
+set_password() {
+    command -v vncpasswd >/dev/null 2>&1 || die "run 'magk-desktop install' first"
+    echo "Choose a VNC password (6-8 characters):"
+    vncpasswd /root/.vnc/passwd
+    chmod 600 /root/.vnc/passwd
+}
+
+cmd=${1:-status}; [ $# -gt 0 ] && shift
+case "$cmd" in
+    install) install_desktop ;;
+    password) set_password ;;
+    start)
+        # On-demand install: the agent (or the user) can call `start` directly
+        # the first time it is actually needed — nothing is downloaded until then.
+        command -v vncserver >/dev/null 2>&1 || install_desktop
+        [ -f /root/.vnc/passwd ] || set_password
+        geometry=${1:-1280x720}
+        case "$geometry" in *[!0-9x]*|x*|*x) die "geometry must look like 1280x720" ;; esac
+        vncserver -kill ":$DISPLAY_NUM" >/dev/null 2>&1 || true
+        rm -f "/tmp/.X$DISPLAY_NUM-lock" "/tmp/.X11-unix/X$DISPLAY_NUM"
+        vncserver ":$DISPLAY_NUM" -geometry "$geometry" -depth 24 -localhost yes -rfbauth /root/.vnc/passwd -xstartup /root/.vnc/xstartup
+        echo "Desktop running. Open a VNC viewer at 127.0.0.1:$((5900 + DISPLAY_NUM))" ;;
+    view)
+        [ -d /usr/share/novnc ] || die "noVNC not installed — run 'magk-desktop install'"
+        "$0" status | grep -q running || "$0" start
+        if ! magk-service status novnc 2>/dev/null | grep -q running; then
+            ws=$(command -v websockify || echo "python3 -m websockify")
+            magk-service add novnc "$ws --web /usr/share/novnc 127.0.0.1:6080 127.0.0.1:$((5900 + DISPLAY_NUM))" >/dev/null
+            magk-service start novnc >/dev/null
+        fi
+        url="http://127.0.0.1:6080/vnc.html?autoconnect=1&resize=scale"
+        echo "Desktop in the browser: $url"
+        command -v magk-open >/dev/null 2>&1 && magk-open "$url" || true ;;
+    stop) magk-service stop novnc >/dev/null 2>&1 || true; vncserver -kill ":$DISPLAY_NUM" ;;
+    enable|disable) magk-service "$cmd" novnc >/dev/null 2>&1 || true ;;
+    status)
+        if [ -e "/tmp/.X11-unix/X$DISPLAY_NUM" ] || pgrep -f "Xvnc.*:$DISPLAY_NUM" >/dev/null 2>&1; then
+            echo "running on 127.0.0.1:$((5900 + DISPLAY_NUM))"
+        else echo "stopped"; fi ;;
+    -h|--help|help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) die "unknown command '$cmd' (try: magk-desktop help)" ;;
+esac
