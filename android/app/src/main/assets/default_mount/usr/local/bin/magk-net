@@ -1,0 +1,25 @@
+#!/bin/sh
+# shellcheck disable=SC1090,SC1091
+# magk-net — this phone's reachable addresses, from inside the sandbox.
+#
+#   magk-net            show LAN IP and Tailscale IP/name, if any
+#
+# Wi-Fi/LAN only reaches this device from the same network. Tailscale (the
+# node embedded in the app — Settings > Tailscale, under the Network
+# section) reaches it from anywhere on the internet once signed in —
+# nothing extra to run for that, it works the moment Tailscale is on, for
+# any service already listening here (magk-sshd, magk-desktop view, a dev
+# server...).
+set -e
+NET_INFO=/var/magk/network-info
+[ -f "$NET_INFO" ] && . "$NET_INFO" 2>/dev/null || true
+
+lan_ip=$(ip -4 -o addr show 2>/dev/null | awk '$2!="lo"{sub(/\/.*/,"",$4);print $4}' | head -1)
+[ -n "$lan_ip" ] && echo "LAN:        $lan_ip  (reachable on this Wi-Fi/network only)"
+
+if [ "${TAILSCALE_RUNNING:-false}" = "true" ] && [ -n "${TAILSCALE_IP:-}" ]; then
+    echo "Tailscale:  $TAILSCALE_IP  (reachable from anywhere once signed into this tailnet)"
+    [ -n "${TAILSCALE_DNS_NAME:-}" ] && echo "            ${TAILSCALE_DNS_NAME%.}"
+else
+    echo "Tailscale:  not signed in (Settings > Tailscale, under the Network section) — would also work from anywhere"
+fi
