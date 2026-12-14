@@ -20,17 +20,79 @@ with is still one tap away in Settings → Appearance → Language.
 
 ---
 
+## Why Magk.ai
+
+Most AI apps give you a chatbot. Magk.ai gives your model a **real computer** —
+on your own phone, under your own control, with nothing leaving the device
+unless you choose to connect it. It is the only on-device agent that pairs a
+genuine multi-distribution Linux environment with full device control, and
+ships it free, open source, and auditable line by line.
+
 ## What it does
 
-| | |
-|---|---|
-| **Bring your own model** | Claude, GPT, Gemini and other providers, via your own API keys or account sign-in. |
-| **A real Linux shell** | A sandboxed Alpine Linux environment runs on-device — the agent can install packages, run scripts, and work with real files. |
-| **Device integration** | Calendar, Contacts, Clipboard, Media, Alarms, notifications and more, exposed to the agent as tools. |
-| **Browser automation** | The agent can browse and interact with the web on your behalf. |
-| **Skills & memory** | Extensible skills plus persistent memory across sessions. |
-| **MCP integrations** | Connect any Model Context Protocol server (Claude Desktop–compatible config). |
-| **Native offloads** | Heavy or platform-specific work is handed to native code instead of the sandbox. |
+### 🧠 Bring your own model
+Claude, GPT, Gemini and other providers — your own API keys or account
+sign-in, your own choice of model, your own cost. No lock-in, no middleman.
+
+### 🐧 A real, multi-distribution Linux environment
+Not a toy sandbox — a genuine on-device Linux machine the agent can install
+packages on, compile code in, and run real workloads in:
+
+- **Alpine Linux**, bundled and ready instantly, zero setup.
+- **Debian 13 and Ubuntu 24.04**, downloaded and SHA-256-verified on demand,
+  for the glibc binaries (Playwright, manylinux Python wheels, prebuilt
+  Node/Go/Rust tools) that Alpine can't run.
+- **One package command** (`magk-pkg`) that works identically across every
+  distribution — no need to remember `apk` vs `apt`.
+- **One-line dev environment setup** (`magk-bootstrap`) — compilers, Python,
+  Node and git, ready in a single command.
+- **Background services** (`magk-service`) that keep running and can
+  restart themselves automatically.
+- **Backup and restore** any distribution's full state in one tap.
+- **A full self-check** (`magk-selftest`) that verifies the sandbox, every
+  tool, and network reachability in one shot.
+
+### 🌍 Reach your sandbox from anywhere
+- **SSH access** (`magk-sshd`) into the on-device shell — on by default but
+  locked until you explicitly add a key or password, so nothing is ever
+  silently exposed.
+- **A full desktop environment** (`magk-desktop`) over VNC, or straight in
+  your phone's browser via noVNC — no extra app required.
+- **Built-in Tailscale** (`magk-net`) for secure access to your sandbox and
+  its services from anywhere on the internet, not just your current Wi-Fi —
+  no port forwarding, no extra setup.
+
+### 🛡️ Security the agent cannot talk its way around
+A code-level command guard sits beneath the model, not inside it — it blocks
+a fixed list of unambiguous attack patterns (network-attack tools,
+credential-cracking tools, destructive filesystem commands, fork bombs)
+before they ever reach the shell. It is independent of the model's own
+judgment, so no prompt, jailbreak, or personality-prompt edit can bypass it;
+only you, from Settings, can turn it off.
+
+### 📱 Deep device integration
+Calendar, Contacts, Clipboard, Media, Alarms, notifications, screen reading
+and control via Accessibility, and more — all exposed to the agent as tools
+it can actually use, not just read about.
+
+### 🌐 Browser automation
+The agent can browse and interact with the web on your behalf — fill forms,
+read pages, click through flows — the same way a person would.
+
+### 🧩 Skills, memory & MCP
+Extensible skills, persistent memory across sessions, and full Model
+Context Protocol support — connect any MCP server with a Claude
+Desktop–compatible config and the agent gains its tools instantly.
+
+### ⚡ Native performance where it counts
+Heavy or platform-specific work (file sync, networking, media) is handed to
+compiled native code instead of the sandbox, so the agent stays fast even on
+modest hardware.
+
+### 💯 Free, open, and yours
+Fully open source under the GNU GPL v3 — no subscription, no telemetry you
+didn't ask for, no vendor lock-in. Read every line, build it yourself, trust
+it because you can verify it.
 
 ---
 
