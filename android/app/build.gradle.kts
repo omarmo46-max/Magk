@@ -446,7 +446,7 @@ dependencies {
 
     // Markdown rendering (mikepenz multiplatform-markdown-renderer)
     implementation("com.mikepenz:multiplatform-markdown-renderer-android:0.33.0")
-    implementation("com.mikepenz:multiplatform-markdown-renderer-m3-android:0.33.0")
+    implementation("com.mikepenz:multiplatform-markdown-renderer-m3-android:0.46.0")
 
     // Chrome Custom Tabs (in-app browser for OAuth)
     implementation("androidx.browser:browser:1.8.0")
