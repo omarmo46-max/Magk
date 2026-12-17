@@ -26,10 +26,9 @@ with is still one tap away in Settings → Appearance → Language.
 ## Why Magk.ai
 
 Most AI apps give you a chatbot. Magk.ai gives your model a **real computer** —
-on your own phone, under your own control, with nothing leaving the device
-unless you choose to connect it. It is the only on-device agent that pairs a
-genuine multi-distribution Linux environment with full device control, and
-ships it free, open source, and auditable line by line.
+on your own phone, under your own control. **Choose your Linux distribution**
+(Alpine, Debian 13 or Ubuntu 24.04), choose your model, and let the agent work
+inside it with deep access to your device. No root needed.
 
 ## What it does
 
@@ -91,6 +90,45 @@ Desktop–compatible config and the agent gains its tools instantly.
 Heavy or platform-specific work (file sync, networking, media) is handed to
 compiled native code instead of the sandbox, so the agent stays fast even on
 modest hardware.
+
+### 🛡️ Advanced sandbox
+- **Two execution engines:** PRoot (default, works everywhere) or **gVisor**
+  where the device allows it, with an on-device test and automatic fallback.
+- **Snapshots and rollback** of the whole Linux filesystem, so a bad upgrade
+  can be undone.
+- **Resource limits** for CPU, memory and processes, with thermal and
+  low-memory protection.
+- **Private per-session IP and port forwarding** to your phone, LAN or Tailscale.
+- The agent can only *request* engine, limit, network or rollback changes;
+  you approve or deny them. Details: [docs/advanced-sandbox.md](docs/advanced-sandbox.md).
+
+### 🧰 Developer tools, ready offline
+19 checksum-verified arm64 tools ship inside the APK and install on first launch
+with no network, including `uv`, `ruff`, `jq`, `yq`, `fd`, `fzf`, `bat`, `gh`,
+`lazygit`, `caddy` and `cloudflared`. `go`, `rustup` and `zig` install on demand.
+A built-in terminal and file browser come with them.
+
+### 🔌 Many providers, your way
+API keys, or sign-in for providers such as Claude, OpenAI, Gemini, GitHub
+Copilot, Kimi, xAI and OpenRouter. **Model groups** add automatic fallback and
+load balancing, and usage tracking shows what each provider consumed.
+
+### 🤖 Sub-agents and scheduled tasks
+Delegate work to named sub-agents with background jobs, or schedule tasks to run
+later or on repeat and get notified when they finish.
+
+### 🎙️ Voice in and out
+Speech recognition with voice correction that learns your vocabulary, and
+read-aloud of replies.
+
+### 🔐 Backup and your data
+Encrypted backup and restore, remote destinations through rclone, and phone
+folders mounted into Linux read-only or read-write.
+
+### ⚙️ Power-user control
+Shizuku / AXManager support for privileged Android control, web apps pinned to
+your home screen, chat forking, slash commands, math rendering, and `magk-config`
+so the agent can change settings with your confirmation and an audit log.
 
 ### 💯 Free, open, and yours
 Fully open source under the GNU GPL v3 — no subscription, no telemetry you
