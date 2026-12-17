@@ -165,10 +165,12 @@ object EngineRuntime {
         if (l.cpuPercent > 0) env["MAGK_LIMIT_CPU_PERCENT"] = l.cpuPercent.toString() else env.remove("MAGK_LIMIT_CPU_PERCENT")
     }
 
+    /** Process.pid() exists from API 33; before that the implementation class keeps the pid in a field. */
     fun pidOf(p: Process): Int = try {
-        if (Build.VERSION.SDK_INT >= 33) p.pid().toInt()
-        else p.javaClass.getDeclaredField("pid").apply { isAccessible = true }.getInt(p)
-    } catch (_: Throwable) { -1 }
+        (p.javaClass.getMethod("pid").invoke(p) as Number).toInt()
+    } catch (_: Throwable) {
+        try { p.javaClass.getDeclaredField("pid").apply { isAccessible = true }.getInt(p) } catch (_: Throwable) { -1 }
+    }
 
     // ---- port forwarding ---------------------------------------------------
 
