@@ -494,7 +494,7 @@ dependencies {
     testImplementation("org.json:json:20231013")
     // [T-android-search-visible-only] Runs the session-search SQL (SQLite JSON functions)
     // against a real SQLite in JVM tests; the same driver Room's compiler already uses.
-    testImplementation("org.xerial:sqlite-jdbc:3.41.2.2")
+    testImplementation("org.xerial:sqlite-jdbc:3.55.0.0")
     testImplementation("org.robolectric:robolectric:4.17")
 
     // Testing — Instrumented (on-device) tests
