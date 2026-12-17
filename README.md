@@ -122,7 +122,7 @@ Speech recognition with voice correction that learns your vocabulary, and
 read-aloud of replies.
 
 ### 🔐 Backup and your data
-Encrypted backup and restore, remote destinations through rclone, and phone
+Backup and restore with optional encryption, remote destinations through rclone, and phone
 folders mounted into Linux read-only or read-write.
 
 ### ⚙️ Power-user control
