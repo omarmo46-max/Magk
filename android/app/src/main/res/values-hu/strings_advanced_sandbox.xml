@@ -23,7 +23,7 @@
     <string name="adv_net_mode_host">Megosztott (alapértelmezett)</string>
     <string name="adv_net_mode_host_desc">Az alkalmazás hálózatát használja.</string>
     <string name="adv_net_mode_virtual">Privát munkamenet-cím</string>
-    <string name="adv_net_mode_virtual_desc">Minden munkamenet saját loopback IP-t kap (MAGK_SESSION_IP), így az azonos porton futó szerverek sosem ütköznek.</string>
+    <string name="adv_net_mode_virtual_desc">Minden munkamenet saját loopback címet kap a MAGK_SESSION_IP változóban. A programnak magának kell ahhoz kötődnie; ez kényelmi funkció, nem hálózati elszigetelés.</string>
     <string name="adv_net_mode_slirp">passt (gVisor)</string>
     <string name="adv_net_mode_slirp_desc">Valódi virtuális interfész. Csak akkor működik, ha a gVisor kész, és az eszköz engedi.</string>
     <string name="adv_net_forwards">Portátirányítás</string>
@@ -86,4 +86,9 @@
     <string name="adv_req_title">Az asszisztens kérései</string>
     <string name="adv_req_approve">Jóváhagyás</string>
     <string name="adv_req_deny">Elutasítás</string>
+    <string name="adv_snap_skipped_fmt">%1$d elemet nem sikerült beolvasni, ezért hiányoznak ebből a pillanatképből.</string>
+    <string name="adv_snap_create_failed_fmt">A pillanatkép létrehozása sikertelen: %1$s</string>
+    <string name="adv_snap_last_ok_fmt">Az utolsó visszaállítás befejeződött: %1$d fájl visszaállítva, %2$d elem eltávolítva.</string>
+    <string name="adv_snap_last_fail_fmt">Az utolsó visszaállítás %1$d problémával fejeződött be. Az első: %2$s</string>
+    <string name="adv_snap_dismiss">Elvetés</string>
 </resources>

@@ -23,7 +23,7 @@
     <string name="adv_net_mode_host">共有 (既定)</string>
     <string name="adv_net_mode_host_desc">アプリのネットワークを使用します。</string>
     <string name="adv_net_mode_virtual">セッション専用アドレス</string>
-    <string name="adv_net_mode_virtual_desc">各セッションが専用のループバック IP (MAGK_SESSION_IP) を持つため、同じポートのサーバーが衝突しません。</string>
+    <string name="adv_net_mode_virtual_desc">各セッションに専用のループバックアドレスが MAGK_SESSION_IP で渡されます。プログラム側でそのアドレスにバインドする必要があります。便宜的な機能であり、ネットワーク分離ではありません。</string>
     <string name="adv_net_mode_slirp">passt (gVisor)</string>
     <string name="adv_net_mode_slirp_desc">本物の仮想インターフェースです。gVisor が準備でき、端末が許可する場合のみ動作します。</string>
     <string name="adv_net_forwards">ポート転送</string>
@@ -86,4 +86,9 @@
     <string name="adv_req_title">アシスタントからのリクエスト</string>
     <string name="adv_req_approve">承認</string>
     <string name="adv_req_deny">拒否</string>
+    <string name="adv_snap_skipped_fmt">%1$d 件の項目を読み取れず、このスナップショットに含まれていません。</string>
+    <string name="adv_snap_create_failed_fmt">スナップショットを作成できませんでした: %1$s</string>
+    <string name="adv_snap_last_ok_fmt">前回のロールバックが完了しました: %1$d 個のファイルを復元、%2$d 個の項目を削除。</string>
+    <string name="adv_snap_last_fail_fmt">前回のロールバックは %1$d 件の問題とともに終了しました。最初の問題: %2$s</string>
+    <string name="adv_snap_dismiss">閉じる</string>
 </resources>

@@ -23,7 +23,7 @@
     <string name="adv_net_mode_host">공유 (기본)</string>
     <string name="adv_net_mode_host_desc">앱의 네트워크를 사용합니다.</string>
     <string name="adv_net_mode_virtual">세션 전용 주소</string>
-    <string name="adv_net_mode_virtual_desc">각 세션이 자체 루프백 IP(MAGK_SESSION_IP)를 받아 같은 포트의 서버끼리 충돌하지 않습니다.</string>
+    <string name="adv_net_mode_virtual_desc">각 세션은 MAGK_SESSION_IP에 자체 루프백 주소를 받습니다. 프로그램이 직접 해당 주소에 바인드해야 하며, 편의 기능일 뿐 네트워크 격리가 아닙니다.</string>
     <string name="adv_net_mode_slirp">passt (gVisor)</string>
     <string name="adv_net_mode_slirp_desc">실제 가상 인터페이스입니다. gVisor가 준비되고 기기가 허용할 때만 작동합니다.</string>
     <string name="adv_net_forwards">포트 포워딩</string>
@@ -86,4 +86,9 @@
     <string name="adv_req_title">어시스턴트 요청</string>
     <string name="adv_req_approve">승인</string>
     <string name="adv_req_deny">거부</string>
+    <string name="adv_snap_skipped_fmt">%1$d개 항목을 읽을 수 없어 이 스냅샷에 포함되지 않았습니다.</string>
+    <string name="adv_snap_create_failed_fmt">스냅샷을 만들 수 없습니다: %1$s</string>
+    <string name="adv_snap_last_ok_fmt">마지막 롤백 완료: 파일 %1$d개 복원, 항목 %2$d개 삭제.</string>
+    <string name="adv_snap_last_fail_fmt">마지막 롤백이 문제 %1$d건과 함께 끝났습니다. 첫 번째: %2$s</string>
+    <string name="adv_snap_dismiss">닫기</string>
 </resources>

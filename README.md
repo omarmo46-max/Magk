@@ -98,7 +98,7 @@ modest hardware.
   can be undone.
 - **Resource limits** for CPU, memory and processes, with thermal and
   low-memory protection.
-- **Private per-session IP and port forwarding** to your phone, LAN or Tailscale.
+- **Per-session loopback address (`MAGK_SESSION_IP`) and port forwarding** to your phone, LAN or Tailscale. The address is a convenience that programs bind to themselves, not network isolation.
 - The agent can only *request* engine, limit, network or rollback changes;
   you approve or deny them. Details: [docs/advanced-sandbox.md](docs/advanced-sandbox.md).
 

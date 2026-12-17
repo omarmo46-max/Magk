@@ -55,6 +55,9 @@ data class GVisorConfig(
 class GVisorCapabilities(private val helpText: String) {
     fun supports(flag: String): Boolean = helpText.contains(flag)
 
+    /** False when `runsc --help` printed nothing (it failed or timed out); such a result must not be remembered. */
+    val known: Boolean get() = helpText.isNotBlank()
+
     companion object {
         const val OVERLAY2 = "-overlay2"
         const val HOST_UDS = "-host-uds"

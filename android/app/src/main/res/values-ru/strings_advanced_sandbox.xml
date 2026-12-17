@@ -23,7 +23,7 @@
     <string name="adv_net_mode_host">Общая (по умолчанию)</string>
     <string name="adv_net_mode_host_desc">Использует сеть приложения.</string>
     <string name="adv_net_mode_virtual">Частный адрес сеанса</string>
-    <string name="adv_net_mode_virtual_desc">Каждый сеанс получает свой loopback-IP (MAGK_SESSION_IP), поэтому серверы на одном порту не конфликтуют.</string>
+    <string name="adv_net_mode_virtual_desc">Каждая сессия получает свой loopback-адрес в MAGK_SESSION_IP. Программа должна сама привязаться к нему; это удобство, а не сетевая изоляция.</string>
     <string name="adv_net_mode_slirp">passt (gVisor)</string>
     <string name="adv_net_mode_slirp_desc">Настоящий виртуальный интерфейс. Работает, только если gVisor готов и устройство это разрешает.</string>
     <string name="adv_net_forwards">Проброс портов</string>
@@ -86,4 +86,9 @@
     <string name="adv_req_title">Запросы ассистента</string>
     <string name="adv_req_approve">Одобрить</string>
     <string name="adv_req_deny">Отклонить</string>
+    <string name="adv_snap_skipped_fmt">Не удалось прочитать элементов: %1$d — их нет в этом снимке.</string>
+    <string name="adv_snap_create_failed_fmt">Не удалось создать снимок: %1$s</string>
+    <string name="adv_snap_last_ok_fmt">Последний откат завершён: восстановлено файлов: %1$d, удалено записей: %2$d.</string>
+    <string name="adv_snap_last_fail_fmt">Последний откат завершился с проблемами (%1$d). Первая: %2$s</string>
+    <string name="adv_snap_dismiss">Скрыть</string>
 </resources>

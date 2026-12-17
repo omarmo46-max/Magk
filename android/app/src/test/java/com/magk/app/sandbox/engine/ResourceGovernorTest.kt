@@ -58,7 +58,7 @@ class ResourceGovernorTest {
         val proc = FakeProc(); var clock = 0L
         val stopped = HashSet<Int>()
         val sig = Signaler { pid, sg -> when (sg) { 19 -> stopped.add(pid); 18 -> stopped.remove(pid); 9 -> proc.stats.remove(pid) } }
-        val gov = ResourceGovernor(proc, sig, { ResourceLimits(cpuPercent = 50) }, nowMs = { clock })
+        val gov = ResourceGovernor(proc, sig, { ResourceLimits(cpuPercent = 50) }, nowMs = { clock }, autoStart = false)
         proc.stats[10] = ProcStat(10, 1, 'S', 0, 100)
         gov.attach("s", 10, "sess"); gov.shutdown(); gov.attach("s", 10, "sess") // drive it by hand
         var ticks = 0L; var used = 0.0; val total = 60_000L
@@ -80,7 +80,7 @@ class ResourceGovernorTest {
         val killed = ArrayList<Int>(); val events = ArrayList<GovernorEvent>()
         var avail = 5000L; var thermal = 0
         val gov = ResourceGovernor(proc, { pid, sg -> if (sg == 9) { killed.add(pid); proc.stats.remove(pid) } }, { ResourceLimits(0, 100, 3) },
-            { true }, { thermal }, { avail }, { clock }, { events.add(it) })
+            { true }, { thermal }, { avail }, { clock }, { events.add(it) }, autoStart = false)
         gov.shutdown()
         proc.stats[1] = ProcStat(1, 0, 'S', 0, 100); proc.stats[2] = ProcStat(2, 1, 'S', 0, 40_000)
         gov.attach("a", 1, "A"); gov.shutdown(); gov.attach("a", 1, "A")

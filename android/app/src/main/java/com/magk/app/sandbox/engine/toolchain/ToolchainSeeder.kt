@@ -37,16 +37,27 @@ object ToolchainSeeder {
         try {
             val names = context.assets.list(ASSET_DIR)?.filter { it.endsWith(".pkg") } ?: return
             if (names.isEmpty()) return
+            // A package whose tool is already installed at that exact version is not copied again. Without this
+            // every boot re-copied every bundled archive (tens of MB each) only for the installer to delete it.
+            val installed = ToolchainCatalog.installed(rootfs)
+            val upToDate = ToolchainCatalog.load(rootfs).filter { installed[it.id]?.version == it.version }
+                .map { ToolchainCatalog.cacheName(it) }.toSet()
             val cache = File(rootfs, GUEST_CACHE).apply { mkdirs() }
+            var copied = 0
             for (n in names) {
+                if (n in upToDate) continue
                 val dest = File(cache, n)
                 if (dest.exists()) continue
                 val tmp = File(cache, "$n.part")
-                context.assets.open("$ASSET_DIR/$n").use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
-                tmp.renameTo(dest)
+                try {
+                    context.assets.open("$ASSET_DIR/$n").use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+                    if (tmp.renameTo(dest)) copied++ else { tmp.delete(); Log.w(TAG, "could not finalize bundled package $n") }
+                } catch (t: Throwable) {
+                    tmp.delete(); Log.w(TAG, "could not copy bundled package $n: ${t.message}")
+                }
             }
-            Log.i(TAG, "seeded ${names.size} bundled toolchain package(s)")
-            installInBackground(rootfs)
+            Log.i(TAG, "seeded $copied of ${names.size} bundled toolchain package(s)")
+            if (copied > 0 || cache.list { _, f -> f.endsWith(".pkg") }?.isNotEmpty() == true) installInBackground(rootfs)
         } catch (t: Throwable) {
             Log.w(TAG, "toolchain seeding skipped: ${t.message}")
         }

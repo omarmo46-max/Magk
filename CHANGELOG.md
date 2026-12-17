@@ -5,6 +5,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed (advanced sandbox review)
+- Resource governor: children of a root that died while frozen are resumed instead of staying stopped forever;
+  a release can no longer race the duty cycle; CPU time of short-lived children (compilers) is counted via
+  `cutime/cstime`; the process tree is re-read when entering each stop phase so fresh forks are frozen too.
+- Rollback: the request is stored durably and kept until the rollback has finished (retried after a crash, at most 3
+  attempts), is never applied to another distribution's rootfs, and its result (including problems) is kept and
+  shown in Snapshots and in `android-sandbox status`.
+- Snapshots: unreadable entries are counted and listed (`skipped`) instead of being dropped silently; directories
+  made unreadable with `chmod 000` are captured and restored with their original mode; one unreadable file no longer
+  aborts the snapshot; `create`/`delete`/`gc`/`rollback` are serialized so a cleanup can't remove objects of a
+  snapshot being created; creation errors are shown in the UI.
+- gVisor: `runsc --help` is probed once and the answer cached (a failed probe is not cached).
+- Bundled tools: packages already installed are no longer copied from the APK on every start.
+- The "private session address" option is now described accurately: it provides `MAGK_SESSION_IP`, programs must bind
+  to it themselves; it is not network isolation (use passt/gVisor for that). Strings updated in all 24 locales.
+- CI now runs the sandbox engine unit tests (reported, not blocking).
+
 ### Added (advanced sandbox)
 - Execution engine selector: PRoot or gVisor (`runsc`), with an on-device probe, platform fallback
   (systrap → ptrace) and automatic fallback to PRoot. Engine-neutral launch via `ProotArgv` + OCI bundle.

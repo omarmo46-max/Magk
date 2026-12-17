@@ -4,6 +4,13 @@ package com.magk.app.sandbox.engine
 interface KeyValueStore {
     fun getString(key: String): String?
     fun putString(key: String, value: String?)
+
+    /**
+     * Like [putString] but guaranteed to be on disk when it returns. Used for state that must survive the
+     * app being killed right afterwards (a requested rollback, a rollback result). Defaults to [putString]
+     * for stores that are synchronous anyway.
+     */
+    fun putStringDurable(key: String, value: String?) = putString(key, value)
 }
 
 class MemoryStore : KeyValueStore {

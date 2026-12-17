@@ -23,7 +23,7 @@
     <string name="adv_net_mode_host">Sdílená (výchozí)</string>
     <string name="adv_net_mode_host_desc">Používá síť aplikace.</string>
     <string name="adv_net_mode_virtual">Soukromá adresa relace</string>
-    <string name="adv_net_mode_virtual_desc">Každá relace dostane vlastní loopback IP (MAGK_SESSION_IP), takže servery na stejném portu se nikdy nepřetnou.</string>
+    <string name="adv_net_mode_virtual_desc">Každá relace dostane vlastní loopback adresu v MAGK_SESSION_IP. Program se na ni musí navázat sám; jde o pohodlí, ne o izolaci sítě.</string>
     <string name="adv_net_mode_slirp">passt (gVisor)</string>
     <string name="adv_net_mode_slirp_desc">Skutečné virtuální rozhraní. Funguje jen tehdy, když je gVisor připraven a zařízení to dovolí.</string>
     <string name="adv_net_forwards">Přesměrování portů</string>
@@ -86,4 +86,9 @@
     <string name="adv_req_title">Žádosti asistenta</string>
     <string name="adv_req_approve">Schválit</string>
     <string name="adv_req_deny">Zamítnout</string>
+    <string name="adv_snap_skipped_fmt">%1$d položek nešlo přečíst a v tomto snímku chybí.</string>
+    <string name="adv_snap_create_failed_fmt">Snímek se nepodařilo vytvořit: %1$s</string>
+    <string name="adv_snap_last_ok_fmt">Poslední obnovení dokončeno: obnoveno %1$d souborů, odstraněno %2$d položek.</string>
+    <string name="adv_snap_last_fail_fmt">Poslední obnovení skončilo s problémy (%1$d). První: %2$s</string>
+    <string name="adv_snap_dismiss">Skrýt</string>
 </resources>

@@ -66,6 +66,11 @@ class SandboxOffloadHandler(private val context: Context) : NativeOffloadHandler
             .put("protection_events", JSONArray().also { a -> EngineRuntime.recentEvents().take(5).forEach {
                 a.put(JSONObject().put("kind", it.kind.name).put("detail", it.detail)) } })
             .put("snapshots", EngineRuntime.snapshotStore(context).list().size)
+            .put("last_rollback", EngineRuntime.lastRollback(context)?.let { o ->
+                JSONObject().put("snapshot", o.snapshotId).put("at", o.atMs).put("success", o.success)
+                    .put("restored_files", o.restoredFiles).put("deleted_entries", o.deletedEntries)
+                    .put("problems", JSONArray(o.problems.take(5)))
+            } ?: JSONObject.NULL)
             .put("toolchains_installed", JSONArray(ToolchainCatalog.installed(rootfs).keys.toList()))
             .put("pending_requests", EngineRuntime.requests.pending().size)
     }
@@ -74,11 +79,14 @@ class SandboxOffloadHandler(private val context: Context) : NativeOffloadHandler
         val store = EngineRuntime.snapshotStore(context)
         return when (rest.firstOrNull()) {
             "list" -> ok(JSONObject().put("snapshots", JSONArray().also { a -> store.list().forEach {
-                a.put(JSONObject().put("id", it.id).put("name", it.name).put("created_at", it.createdAt).put("files", it.files).put("auto", it.auto)) } }), args)
+                a.put(JSONObject().put("id", it.id).put("name", it.name).put("created_at", it.createdAt).put("files", it.files).put("auto", it.auto).put("skipped", it.skipped)) } }), args)
             "create" -> {
                 val name = args.get("name") ?: "Assistant snapshot"
                 val info = store.create(name, auto = false, note = "created by the assistant")
-                ok(JSONObject().put("id", info.id).put("name", info.name).put("files", info.files).put("bytes", info.bytes), args)
+                // `skipped` > 0 means some paths could not be read and are NOT in this snapshot; say which.
+                ok(JSONObject().put("id", info.id).put("name", info.name).put("files", info.files).put("bytes", info.bytes)
+                    .put("skipped", info.skipped)
+                    .put("skipped_paths", JSONArray(store.skippedEntries(info.id).take(20))), args)
             }
             else -> NativeOffloadResult(2, "android-sandbox snapshot: expected list | create\n$HELP")
         }

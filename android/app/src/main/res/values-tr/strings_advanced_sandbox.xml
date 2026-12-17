@@ -23,7 +23,7 @@
     <string name="adv_net_mode_host">Paylaşımlı (varsayılan)</string>
     <string name="adv_net_mode_host_desc">Uygulamanın ağını kullanır.</string>
     <string name="adv_net_mode_virtual">Oturuma özel adres</string>
-    <string name="adv_net_mode_virtual_desc">Her oturum kendi loopback IP\'sini (MAGK_SESSION_IP) alır; böylece aynı bağlantı noktasındaki sunucular çakışmaz.</string>
+    <string name="adv_net_mode_virtual_desc">Her oturum MAGK_SESSION_IP içinde kendi loopback adresini alır. Programın bu adrese kendisinin bağlanması gerekir; bu bir kolaylıktır, ağ yalıtımı değildir.</string>
     <string name="adv_net_mode_slirp">passt (gVisor)</string>
     <string name="adv_net_mode_slirp_desc">Gerçek sanal arayüz. Yalnızca gVisor hazırsa ve cihaz izin veriyorsa çalışır.</string>
     <string name="adv_net_forwards">Bağlantı noktası yönlendirme</string>
@@ -86,4 +86,9 @@
     <string name="adv_req_title">Asistanın istekleri</string>
     <string name="adv_req_approve">Onayla</string>
     <string name="adv_req_deny">Reddet</string>
+    <string name="adv_snap_skipped_fmt">%1$d öğe okunamadı ve bu anlık görüntüde yok.</string>
+    <string name="adv_snap_create_failed_fmt">Anlık görüntü oluşturulamadı: %1$s</string>
+    <string name="adv_snap_last_ok_fmt">Son geri alma tamamlandı: %1$d dosya geri yüklendi, %2$d girdi kaldırıldı.</string>
+    <string name="adv_snap_last_fail_fmt">Son geri alma %1$d sorunla tamamlandı. İlki: %2$s</string>
+    <string name="adv_snap_dismiss">Kapat</string>
 </resources>

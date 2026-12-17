@@ -2,8 +2,15 @@ package com.magk.app.sandbox.engine.limits
 
 import java.io.File
 
-/** The few fields of /proc/<pid>/stat the governor needs. */
-data class ProcStat(val pid: Int, val ppid: Int, val state: Char, val cpuTicks: Long, val rssPages: Long)
+/**
+ * The few fields of /proc/<pid>/stat the governor needs.
+ *
+ * [childTicks] is cutime+cstime: CPU time of children this process has already
+ * waited for. A short-lived process (a compiler invoked by make, a `sh -c`) is
+ * gone before the next sample, so its own row is never seen; its CPU time is
+ * only visible here, in its parent's row.
+ */
+data class ProcStat(val pid: Int, val ppid: Int, val state: Char, val cpuTicks: Long, val rssPages: Long, val childTicks: Long = 0)
 
 interface ProcSource {
     fun listPids(): List<Int>
@@ -29,6 +36,7 @@ object ProcStatParser {
                 ppid = rest[1].toInt(),
                 cpuTicks = rest[11].toLong() + rest[12].toLong(),
                 rssPages = rest[21].toLong(),
+                childTicks = (rest[13].toLong() + rest[14].toLong()).coerceAtLeast(0),
             )
         } catch (_: Exception) { null }
     }

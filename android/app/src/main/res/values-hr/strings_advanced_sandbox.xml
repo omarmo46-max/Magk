@@ -23,7 +23,7 @@
     <string name="adv_net_mode_host">Dijeljena (zadano)</string>
     <string name="adv_net_mode_host_desc">Koristi mrežu aplikacije.</string>
     <string name="adv_net_mode_virtual">Privatna adresa sesije</string>
-    <string name="adv_net_mode_virtual_desc">Svaka sesija dobiva vlastiti loopback IP (MAGK_SESSION_IP) pa se poslužitelji na istom portu nikad ne sudaraju.</string>
+    <string name="adv_net_mode_virtual_desc">Svaka sesija dobiva vlastitu loopback adresu u MAGK_SESSION_IP. Programi se moraju sami povezati na nju; to je pogodnost, a ne mrežna izolacija.</string>
     <string name="adv_net_mode_slirp">passt (gVisor)</string>
     <string name="adv_net_mode_slirp_desc">Stvarno virtualno sučelje. Radi samo ako je gVisor spreman i uređaj to dopušta.</string>
     <string name="adv_net_forwards">Preusmjeravanje portova</string>
@@ -86,4 +86,9 @@
     <string name="adv_req_title">Zahtjevi asistenta</string>
     <string name="adv_req_approve">Odobri</string>
     <string name="adv_req_deny">Odbij</string>
+    <string name="adv_snap_skipped_fmt">%1$d stavki nije bilo moguće pročitati i nedostaju u ovom snimku.</string>
+    <string name="adv_snap_create_failed_fmt">Snimku nije moguće izraditi: %1$s</string>
+    <string name="adv_snap_last_ok_fmt">Posljednje vraćanje dovršeno: vraćeno je %1$d datoteka, uklonjeno %2$d stavki.</string>
+    <string name="adv_snap_last_fail_fmt">Posljednje vraćanje završilo je s problemima (%1$d). Prvi: %2$s</string>
+    <string name="adv_snap_dismiss">Odbaci</string>
 </resources>

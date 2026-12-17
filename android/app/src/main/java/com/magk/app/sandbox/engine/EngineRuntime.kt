@@ -15,6 +15,9 @@ import com.magk.app.sandbox.engine.limits.ResourceLimits
 import com.magk.app.sandbox.engine.net.NetworkEnvironment
 import com.magk.app.sandbox.engine.net.PortForwardManager
 import com.magk.app.sandbox.engine.net.PortForwardRule
+import com.magk.app.sandbox.engine.snapshot.RollbackOutcome
+import com.magk.app.sandbox.engine.snapshot.RollbackRunner
+import com.magk.app.sandbox.engine.snapshot.RollbackStateStore
 import com.magk.app.sandbox.engine.snapshot.SnapshotStore
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
@@ -23,6 +26,7 @@ private class PrefsStore(context: Context, name: String) : KeyValueStore {
     private val p = context.getSharedPreferences(name, Context.MODE_PRIVATE)
     override fun getString(key: String): String? = p.getString(key, null)
     override fun putString(key: String, value: String?) { p.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply() }
+    override fun putStringDurable(key: String, value: String?) { p.edit().apply { if (value == null) remove(key) else putString(key, value) }.commit() }
 }
 
 private object AndroidEngineLog : EngineLog {
@@ -190,23 +194,31 @@ object EngineRuntime {
         return SnapshotStore(File(context.filesDir, "snapshots/${rootfs.activeDistro.dirName}"), rootfs.rootfsDir)
     }
 
-    /** Called at the very start of boot, before any shell can touch the rootfs. */
+    private fun rollbackState(context: Context) = RollbackStateStore(PrefsStore(context.applicationContext, PREFS))
+
+    /**
+     * Called at the very start of boot, before any shell can touch the rootfs. The request stays stored until
+     * the rollback has finished (see [RollbackRunner]); the result is kept for the UI and `android-sandbox status`.
+     */
     fun applyPendingRollback(context: Context): String? {
-        val s = PrefsStore(context.applicationContext, PREFS)
-        val pending = s.getString("pending_rollback") ?: return null
-        s.putString("pending_rollback", null)
-        val id = pending.substringAfter('|')
-        return try {
-            val r = snapshotStore(context).rollback(id)
-            val msg = "rollback $id: restored=${r.restoredFiles} deleted=${r.deletedEntries} in ${r.elapsedMs} ms errors=${r.errors.size}"
-            Log.i(TAG, msg); msg
+        val rootfs = RootfsManager.getInstance(context.applicationContext)
+        val o = try {
+            RollbackRunner.run(rollbackState(context), rootfs.activeDistro.dirName) { id -> snapshotStore(context).rollback(id) }
         } catch (t: Throwable) {
             Log.e(TAG, "pending rollback failed", t); null
-        }
+        } ?: return null
+        val msg = "rollback ${o.snapshotId}: ${if (o.success) "ok" else "PROBLEMS"} restored=${o.restoredFiles} deleted=${o.deletedEntries} problems=${o.problems.size}"
+        if (o.success) Log.i(TAG, msg) else Log.e(TAG, msg + " " + o.problems.take(3))
+        return msg
     }
 
     fun requestRollback(context: Context, snapshotId: String) {
         val rootfs = RootfsManager.getInstance(context.applicationContext)
-        PrefsStore(context.applicationContext, PREFS).putString("pending_rollback", "${rootfs.activeDistro.dirName}|$snapshotId")
+        rollbackState(context).request(rootfs.activeDistro.dirName, snapshotId)
     }
+
+    /** Result of the last rollback (null if none, or the user dismissed it). */
+    fun lastRollback(context: Context): RollbackOutcome? = rollbackState(context).outcome()
+
+    fun dismissLastRollback(context: Context) = rollbackState(context).dismissOutcome()
 }

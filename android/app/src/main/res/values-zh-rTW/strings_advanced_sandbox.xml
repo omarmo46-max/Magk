@@ -23,7 +23,7 @@
     <string name="adv_net_mode_host">共用（預設）</string>
     <string name="adv_net_mode_host_desc">使用應用程式的網路。</string>
     <string name="adv_net_mode_virtual">工作階段專用位址</string>
-    <string name="adv_net_mode_virtual_desc">每個工作階段都有自己的迴路 IP（MAGK_SESSION_IP），因此相同連接埠的伺服器不會衝突。</string>
+    <string name="adv_net_mode_virtual_desc">每個工作階段會在 MAGK_SESSION_IP 中取得自己的迴路位址。程式需要自行綁定到該位址；這只是便利功能，並非網路隔離。</string>
     <string name="adv_net_mode_slirp">passt (gVisor)</string>
     <string name="adv_net_mode_slirp_desc">真正的虛擬介面。僅在 gVisor 就緒且裝置允許時才可用。</string>
     <string name="adv_net_forwards">連接埠轉送</string>
@@ -86,4 +86,9 @@
     <string name="adv_req_title">助理的請求</string>
     <string name="adv_req_approve">核准</string>
     <string name="adv_req_deny">拒絕</string>
+    <string name="adv_snap_skipped_fmt">有 %1$d 個項目無法讀取，不在此快照中。</string>
+    <string name="adv_snap_create_failed_fmt">無法建立快照：%1$s</string>
+    <string name="adv_snap_last_ok_fmt">上次還原已完成：還原 %1$d 個檔案，移除 %2$d 個項目。</string>
+    <string name="adv_snap_last_fail_fmt">上次還原完成，但有 %1$d 個問題。第一個：%2$s</string>
+    <string name="adv_snap_dismiss">關閉</string>
 </resources>

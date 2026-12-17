@@ -67,6 +67,7 @@ class EngineManager(
     fun probeNow(): GVisorStatus {
         probing = true
         try {
+            capsCache = null   // a fresh probe also re-reads what this runsc supports
             val s = probe.probe(runsc, stateDir, tmpDir, rootfsDir(), settings.platform, bundleRoot)
             memo = s
             settings.cacheStatus(cacheKey(), s)
@@ -80,7 +81,7 @@ class EngineManager(
         Thread({ runCatching { probeNow() } }, "gvisor-probe").apply { isDaemon = true }.start()
     }
 
-    fun invalidateProbe() { memo = null; settings.clearProbeCache() }
+    fun invalidateProbe() { memo = null; capsCache = null; settings.clearProbeCache() }
 
     fun decision(): EngineDecision {
         val requested = settings.engine
@@ -132,7 +133,9 @@ class EngineManager(
             platform = status?.workingPlatform ?: settings.platform,
             network = net, passtBinary = if (net == NetworkMode.PASST) passt else null, nativeOverlay = settings.nativeOverlay,
         )
-        val caps = probe.capabilities(runsc).let { capsCache ?: it.also { c -> capsCache = c } }
+        // `runsc --help` is a process launch: run it once, not for every shell. A failed run (empty output)
+        // is not cached, otherwise one hiccup would disable every optional flag until the app restarts.
+        val caps = capsCache ?: probe.capabilities(runsc).also { c -> if (c.known) capsCache = c }
         val cmd = GVisorCommand.build(cfg, caps, bundle, id, hostUds)
         val hostEnv = GVisorCommand.hostEnv(stateDir, tmpDir).toMutableMap()
         env["PATH"]?.let { hostEnv["PATH"] = it }

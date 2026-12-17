@@ -23,7 +23,7 @@
     <string name="adv_net_mode_host">Gemeinsam (Standard)</string>
     <string name="adv_net_mode_host_desc">Nutzt das Netzwerk der App.</string>
     <string name="adv_net_mode_virtual">Private Sitzungsadresse</string>
-    <string name="adv_net_mode_virtual_desc">Jede Sitzung erhält eine eigene Loopback-IP (MAGK_SESSION_IP), sodass Server auf demselben Port nie kollidieren.</string>
+    <string name="adv_net_mode_virtual_desc">Jede Sitzung erhält eine eigene Loopback-Adresse in MAGK_SESSION_IP. Programme müssen sich selbst daran binden; das ist eine Erleichterung, keine Netzwerkisolierung.</string>
     <string name="adv_net_mode_slirp">passt (gVisor)</string>
     <string name="adv_net_mode_slirp_desc">Echte virtuelle Schnittstelle. Funktioniert nur, wenn gVisor bereit ist und das Gerät es erlaubt.</string>
     <string name="adv_net_forwards">Portweiterleitung</string>
@@ -86,4 +86,9 @@
     <string name="adv_req_title">Anfragen des Assistenten</string>
     <string name="adv_req_approve">Genehmigen</string>
     <string name="adv_req_deny">Ablehnen</string>
+    <string name="adv_snap_skipped_fmt">%1$d Elemente konnten nicht gelesen werden und fehlen in diesem Snapshot.</string>
+    <string name="adv_snap_create_failed_fmt">Snapshot konnte nicht erstellt werden: %1$s</string>
+    <string name="adv_snap_last_ok_fmt">Letzte Wiederherstellung abgeschlossen: %1$d Dateien wiederhergestellt, %2$d Einträge entfernt.</string>
+    <string name="adv_snap_last_fail_fmt">Letzte Wiederherstellung mit %1$d Problem(en) beendet. Erstes: %2$s</string>
+    <string name="adv_snap_dismiss">Ausblenden</string>
 </resources>

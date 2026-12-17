@@ -44,6 +44,8 @@ class ResourceGovernor(
     private val clockTicksPerSec: Long = 100,
     /** Below this much free system memory the biggest governed tree is cut back. */
     private val lowMemoryFloorMb: Long = 200,
+    /** false: no scheduling thread is ever started; the caller drives [tick] and [slice] (tests). */
+    private val autoStart: Boolean = true,
 ) {
     private class Root(val id: String, val label: String, val pid: Int) {
         var lastTicks = -1L
@@ -52,7 +54,12 @@ class ResourceGovernor(
         var rssMb = 0L
         var procs = 0
         var duty = 1.0
+        /** True while this tree is held with SIGSTOP. Guarded by `synchronized(this)`. */
         var stopped = false
+        /** Exactly the pids that were sent SIGSTOP, so exactly those get SIGCONT even if the tree changed or the root died. */
+        var stoppedPids: List<Int> = emptyList()
+        /** Set once the root is no longer governed; nothing may be stopped after that. */
+        var released = false
         var tree: List<Int> = listOf(pid)
         var lastSystemKillMs = 0L
     }
@@ -70,7 +77,27 @@ class ResourceGovernor(
     /** Stops governing [id] and makes sure nothing it held stays frozen. */
     fun detach(id: String) {
         val r = roots.remove(id) ?: return
-        if (r.stopped) r.tree.forEach { signaler.send(it, SIGCONT) }
+        release(r)
+    }
+
+    /**
+     * Stops governing [r] for good and resumes everything this governor froze.
+     * Atomic with the duty cycle: a slice running on the governor thread at the
+     * same moment can no longer freeze the tree after it was released.
+     */
+    private fun release(r: Root) {
+        synchronized(r) { r.released = true; thaw(r) }
+    }
+
+    /** Resumes whatever is frozen, but keeps governing (used when the scheduling thread ends). */
+    private fun thaw(r: Root) {
+        synchronized(r) {
+            if (r.stopped) {
+                r.stoppedPids.forEach { signaler.send(it, SIGCONT) }
+                r.stopped = false
+                r.stoppedPids = emptyList()
+            }
+        }
     }
 
     fun usage(): List<RootUsage> = roots.values.map {
@@ -85,7 +112,7 @@ class ResourceGovernor(
     // ---- scheduling thread -------------------------------------------------
 
     private fun ensureThread() {
-        if (thread?.isAlive == true) return
+        if (!autoStart || thread?.isAlive == true) return
         synchronized(this) {
             if (thread?.isAlive == true) return
             thread = Thread({
@@ -100,7 +127,7 @@ class ResourceGovernor(
                     }
                 } catch (_: InterruptedException) {
                 } finally {
-                    roots.values.forEach { r -> if (r.stopped) r.tree.forEach { signaler.send(it, SIGCONT) }; r.stopped = false }
+                    roots.values.forEach { thaw(it) }
                 }
             }, "magk-governor").apply { isDaemon = true; start() }
         }
@@ -114,7 +141,7 @@ class ResourceGovernor(
 
     private fun sample() {
         val lim = limits()
-        val all = proc.listPids().mapNotNull { proc.stat(it) }
+        val all = scanAll()
         val now = nowMs()
         val thermal = if (protectDevice()) GovernorPolicy.thermalScale(thermalStatus()) else 1.0
         if (thermal < 1.0 != lastThermalThrottled) {
@@ -130,11 +157,15 @@ class ResourceGovernor(
         var biggest: Root? = null
         for (r in roots.values) {
             val tree = ProcTree.subtree(r.pid, all)
-            if (tree.isEmpty()) { roots.remove(r.id); continue }
+            if (tree.isEmpty()) {
+                // The root is gone. Children that were frozen at that moment are orphans now and
+                // would never be looked at again, so they are resumed here, not left stopped forever.
+                roots.remove(r.id); release(r); continue
+            }
             r.tree = tree.map { it.pid }
             r.procs = tree.size
             r.rssMb = tree.sumOf { it.rssPages } * pageSizeBytes / (1024 * 1024)
-            val ticks = tree.sumOf { it.cpuTicks }
+            val ticks = tree.sumOf { it.cpuTicks + it.childTicks }
             if (r.lastTicks >= 0 && now > r.lastAtMs) {
                 val dTicks = (ticks - r.lastTicks).coerceAtLeast(0)
                 r.cpuPct = dTicks * 100.0 * 1000.0 / (clockTicksPerSec * (now - r.lastAtMs))
@@ -177,12 +208,30 @@ class ResourceGovernor(
     }
 
     private fun applyDutyCycle(now: Long) {
+        var all: List<ProcStat>? = null
         for (r in roots.values) {
             val shouldRun = r.duty >= 0.999 || (now % PERIOD_MS) < r.duty * PERIOD_MS
-            if (shouldRun && r.stopped) { r.tree.forEach { signaler.send(it, SIGCONT) }; r.stopped = false }
-            else if (!shouldRun && !r.stopped) { r.tree.forEach { signaler.send(it, SIGSTOP) }; r.stopped = true }
+            synchronized(r) {
+                if (r.released) return@synchronized
+                if (shouldRun && r.stopped) {
+                    r.stoppedPids.forEach { signaler.send(it, SIGCONT) }
+                    r.stopped = false; r.stoppedPids = emptyList()
+                } else if (!shouldRun && !r.stopped) {
+                    // The tree measured at the last sample can be up to SAMPLE_MS old, and anything forked
+                    // since then (a build spawning compilers) is not in it and would keep running through
+                    // the stop phase. Re-read the tree once per period, only on the way into the stop phase.
+                    val scanned = all ?: scanAll().also { all = it }
+                    val fresh = ProcTree.subtree(r.pid, scanned).map { it.pid }
+                    if (fresh.isNotEmpty()) r.tree = fresh
+                    val pids = r.tree
+                    pids.forEach { signaler.send(it, SIGSTOP) }
+                    r.stoppedPids = pids; r.stopped = true
+                }
+            }
         }
     }
+
+    private fun scanAll(): List<ProcStat> = proc.listPids().mapNotNull { proc.stat(it) }
 
     companion object {
         const val SIGKILL = 9

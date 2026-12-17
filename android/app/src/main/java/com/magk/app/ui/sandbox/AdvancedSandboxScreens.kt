@@ -365,9 +365,12 @@ fun SnapshotsScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var showCreate by remember { mutableStateOf(false) }
     var confirmRollback by remember { mutableStateOf<SnapshotInfo?>(null) }
+    var lastRollback by remember { mutableStateOf<com.magk.app.sandbox.engine.snapshot.RollbackOutcome?>(null) }
+    var createError by remember { mutableStateOf<String?>(null) }
     var changes by remember { mutableStateOf<Map<String, com.magk.app.sandbox.engine.snapshot.ChangeSummary>>(emptyMap()) }
 
     fun reload() = scope.launch {
+        lastRollback = withContext(Dispatchers.IO) { EngineRuntime.lastRollback(context) }
         val (l, b) = withContext(Dispatchers.IO) {
             val st = EngineRuntime.snapshotStore(context); st.list() to st.storeBytes()
         }
@@ -384,6 +387,23 @@ fun SnapshotsScreen(onBack: () -> Unit) {
     AdvScaffold(stringResource(R.string.adv_snap_title), onBack) {
         Hint(stringResource(R.string.adv_snap_intro))
         Hint(stringResource(R.string.adv_snap_store_fmt, Formatter.formatShortFileSize(context, storeBytes)))
+        // The result of the last rollback is kept (it runs while the app starts, where nobody is watching):
+        // a rollback that had problems must be visible here, not only in the log.
+        lastRollback?.let { o ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        if (o.success) stringResource(R.string.adv_snap_last_ok_fmt, o.restoredFiles, o.deletedEntries)
+                        else stringResource(R.string.adv_snap_last_fail_fmt, o.problems.size, o.problems.firstOrNull().orEmpty()),
+                        color = if (o.success) androidx.compose.ui.graphics.Color.Unspecified else MaterialTheme.colorScheme.error,
+                    )
+                    TextButton(onClick = {
+                        scope.launch { withContext(Dispatchers.IO) { EngineRuntime.dismissLastRollback(context) }; lastRollback = null }
+                    }) { Text(stringResource(R.string.adv_snap_dismiss)) }
+                }
+            }
+        }
+        createError?.let { Text(stringResource(R.string.adv_snap_create_failed_fmt, it), color = MaterialTheme.colorScheme.error) }
         if (busy) { Text(stringResource(R.string.adv_snap_creating)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
         Button(enabled = !busy, onClick = { showCreate = true }) { Text(stringResource(R.string.adv_snap_create)) }
         if (snaps.isEmpty() && !busy) Hint(stringResource(R.string.adv_snap_empty))
@@ -393,6 +413,7 @@ fun SnapshotsScreen(onBack: () -> Unit) {
                     Text(s.name + if (s.auto) " (${stringResource(R.string.adv_snap_auto)})" else "", style = MaterialTheme.typography.titleMedium)
                     Hint(android.text.format.DateFormat.getMediumDateFormat(context).format(java.util.Date(s.createdAt)) + " " + android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(s.createdAt)))
                     Hint(stringResource(R.string.adv_snap_info_fmt, s.files, Formatter.formatShortFileSize(context, s.bytes)))
+                    if (s.skipped > 0) Text(stringResource(R.string.adv_snap_skipped_fmt, s.skipped), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     changes[s.id]?.let { Hint(stringResource(R.string.adv_snap_changes_fmt, it.added, it.modified, it.removed)) }
                     Row {
                         TextButton(enabled = !busy, onClick = { confirmRollback = s }) { Text(stringResource(R.string.adv_snap_rollback)) }
@@ -412,9 +433,10 @@ fun SnapshotsScreen(onBack: () -> Unit) {
             text = { OutlinedTextField(name, { name = it.take(60) }, label = { Text(stringResource(R.string.adv_snap_name)) }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
-                    showCreate = false; busy = true
+                    showCreate = false; busy = true; createError = null
                     scope.launch {
-                        withContext(Dispatchers.IO) { runCatching { EngineRuntime.snapshotStore(context).create(name) } }
+                        val r = withContext(Dispatchers.IO) { runCatching { EngineRuntime.snapshotStore(context).create(name) } }
+                        createError = r.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
                         busy = false; reload()
                     }
                 }) { Text(stringResource(R.string.adv_ok)) }
