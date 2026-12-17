@@ -127,6 +127,8 @@ object AgentTools {
             "`magk-pkg install|remove|search|update|upgrade <pkg>` — one package command for both " +
             "apk (Alpine) and apt (Debian/Ubuntu), use this instead of calling apk/apt directly so " +
             "commands work regardless of which distribution the user picked; " +
+            "`magk-toolchain list|install <id>` — pre-installed static arm64 tools (jq yq fd fzf bat sd dust hyperfine just xh websocat age gh lazygit shfmt ruff uv caddy cloudflared) plus on-demand zig/zcc C compiler, go and rustup; install any missing one yourself; " +
+            "`android-sandbox status|snapshot create|request ...` — sandbox state, a snapshot before risky changes, and requests the user must approve; " +
             "`magk-bootstrap [core|dev|python|node|net|full]` — installs a ready toolset in one call " +
             "(dev = compilers + Python + Node + git) instead of installing packages one by one; " +
             "`magk-service add <name> <cmd>` then `start|stop|status|logs|enable` — run something in " +

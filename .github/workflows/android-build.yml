@@ -86,13 +86,30 @@ jobs:
           PIP_BREAK_SYSTEM_PACKAGES=1 python3 -m pip install ziglang 2>&1 | tail -1
           ./deps/build_offload_client.sh 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
 
+      # [advanced-sandbox] Native engines built on every run. Both steps are non-fatal: if one fails
+      # the app still builds and runs, and the matching engine reports "not installed".
+      - name: Install libgvisor_runsc.so (official release, SHA-512 verified; source-build fallback)
+        shell: bash
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./deps/build_runsc.sh 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+
+      - name: Build libpasst.so (static aarch64 passt for gVisor rootless networking, via zig)
+        shell: bash
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          PIP_BREAK_SYSTEM_PACKAGES=1 python3 -m pip install ziglang 2>&1 | tail -1
+          ./deps/build_passt.sh 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+
       - name: Grant execute permission to gradlew
         run: chmod +x android/gradlew
 
       - name: Assemble debug APK
         shell: bash
         working-directory: android
-        run: ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+        run: ./gradlew :app:assembleDebug -Pmagk.bundleToolchains=all --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
 
       - name: Publish build errors (on failure)
         if: failure()

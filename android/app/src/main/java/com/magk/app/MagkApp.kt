@@ -758,6 +758,7 @@ class MagkApp : Application(), ImageLoaderFactory {
         NativeOffloadServer.register("android-notification", NotificationOffloadHandler(this))
         NativeOffloadServer.register("android-open", OpenOffloadHandler(this))
         NativeOffloadServer.register("android-photos", PhotosOffloadHandler(this))
+        NativeOffloadServer.register("android-sandbox", com.magk.app.sandbox.offload.SandboxOffloadHandler(this))
         NativeOffloadServer.register("android-player", PlayerOffloadHandler())
         NativeOffloadServer.register("android-speak", SpeakOffloadHandler(this))
         NativeOffloadServer.register("android-speech", SpeechOffloadHandler(this))

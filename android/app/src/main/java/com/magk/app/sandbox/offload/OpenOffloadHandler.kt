@@ -29,12 +29,57 @@ class OpenOffloadHandler(private val context: Context) : NativeOffloadHandler {
         val args = OffloadArgs(request.argv.drop(1))
         if (args.hasFlag("h", "help")) return NativeOffloadResult(0, HELP)
 
+        args.get("find-app")?.let { return findApps(it, args) }
+        args.get("app")?.let { return launchApp(it, args) }
+
         val url = args.positional.firstOrNull()
         if (url.isNullOrBlank()) {
             return NativeOffloadResult(2, "android-open: missing <url>\n$HELP")
         }
 
         return tryOpen(url, args)
+    }
+
+    private data class LaunchableApp(val label: String, val pkg: String)
+
+    private fun launchableApps(): List<LaunchableApp> {
+        val pm = context.packageManager
+        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(main, 0)
+            .map { LaunchableApp(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
+            .distinctBy { it.pkg }
+    }
+
+    /** `android-open --find-app <name>`: installed, launchable apps whose label or package contains the text. */
+    private fun findApps(query: String, args: OffloadArgs): NativeOffloadResult {
+        val q = query.trim().lowercase()
+        val hits = launchableApps().filter { it.label.lowercase().contains(q) || it.pkg.lowercase().contains(q) }.take(20)
+        val arr = org.json.JSONArray().also { a -> hits.forEach { a.put(JSONObject().put("label", it.label).put("package", it.pkg)) } }
+        val body = JSONObject().put("query", query).put("apps", arr).toString()
+        return NativeOffloadResult(0, OffloadOutput.formatBody(body, args) + "\n")
+    }
+
+    /** `android-open --app <package|name>`: start an installed app from its launcher entry. */
+    private fun launchApp(target: String, args: OffloadArgs): NativeOffloadResult {
+        fun fail(code: String, msg: String) = NativeOffloadResult(1, OffloadOutput.formatBody(JSONObject().put("error", code).put("message", msg).toString(), args) + "\n")
+        val pm = context.packageManager
+        val apps = launchableApps()
+        val t = target.trim()
+        val chosen = apps.firstOrNull { it.pkg == t }
+            ?: apps.filter { it.label.equals(t, ignoreCase = true) }.let { if (it.size == 1) it[0] else null }
+            ?: apps.filter { it.label.contains(t, ignoreCase = true) }.let { m ->
+                if (m.size == 1) m[0] else if (m.size > 1) return fail("ambiguous_app", "several apps match '$t': " + m.joinToString { "${it.label} (${it.pkg})" } + " — pass the exact package with --app")
+                else null
+            }
+            ?: return fail("app_not_found", "no launchable app matches '$t'. Find it with: android-open --find-app <name>; if it is not installed, tell the user.")
+        val intent = pm.getLaunchIntentForPackage(chosen.pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ?: return fail("no_launch_intent", "${chosen.label} has no launchable activity")
+        return try {
+            context.startActivity(intent)
+            NativeOffloadResult(0, OffloadOutput.formatBody(JSONObject().put("opened", chosen.label).put("package", chosen.pkg).toString(), args) + "\n")
+        } catch (e: Exception) {
+            fail("launch_failed", "could not start ${chosen.label}: ${e.message}")
+        }
     }
 
     private fun tryOpen(url: String, args: OffloadArgs): NativeOffloadResult {
@@ -130,6 +175,8 @@ class OpenOffloadHandler(private val context: Context) : NativeOffloadHandler {
 
 Usage:
   android-open <url>
+  android-open --app <package|app name>     launch an installed app (e.g. --app WhatsApp)
+  android-open --find-app <text>            list installed apps whose name/package contains <text>
   android-open --help
 
 Supports https://, tel:, mailto:, geo:, market:, intent:, and any other

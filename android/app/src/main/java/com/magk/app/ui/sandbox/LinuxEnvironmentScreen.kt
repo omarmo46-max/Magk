@@ -2,6 +2,7 @@ package com.magk.app.ui.sandbox
 
 import android.text.format.Formatter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,6 +59,7 @@ import com.magk.app.ui.components.SettingsSection
 @Composable
 fun LinuxEnvironmentScreen(
     onBack: () -> Unit,
+    onOpenAdvanced: () -> Unit = {},
     viewModel: LinuxEnvironmentViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -103,6 +105,16 @@ fun LinuxEnvironmentScreen(
                         colors = clearColors(),
                     )
                 }
+            }
+
+            // [advanced-sandbox] engine, networking, snapshots, limits, toolchains
+            SettingsSection(title = stringResource(R.string.adv_hub_row_title)) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.adv_hub_row_title)) },
+                    supportingContent = { Text(stringResource(R.string.adv_hub_row_summary)) },
+                    modifier = Modifier.clickable(onClick = onOpenAdvanced),
+                    colors = clearColors(),
+                )
             }
 
             SettingsSection(title = stringResource(R.string.linux_env_distros_section)) {

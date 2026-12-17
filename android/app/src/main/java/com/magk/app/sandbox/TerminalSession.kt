@@ -191,7 +191,16 @@ class TerminalSession(private val context: Context) {
                 val cwd = File(cmd).parentFile?.absolutePath
 
                 val outPid = IntArray(1)
-                val fd = PtyBridge.forkExec(cmd, argv, envp, cwd, cols, rows, outPid)
+                // [engine] translate the PRoot command line for the selected engine (gVisor); PRoot stays as built
+                val ptyPlan = com.magk.app.sandbox.engine.EngineRuntime.planPty(cmdList, envMap)
+                // planPty may add per-session variables (network mode, limits) to envMap, so rebuild envp from it
+                var execCmd = cmd; var execArgv = argv; var execEnvp = envMap.map { (k, v) -> "$k=$v" }.toTypedArray()
+                val planEnv = ptyPlan.env
+                if (planEnv != null) {
+                    execArgv = ptyPlan.argv.toTypedArray(); execCmd = execArgv[0]
+                    execEnvp = planEnv.map { (k, v) -> "$k=$v" }.toTypedArray()
+                }
+                val fd = PtyBridge.forkExec(execCmd, execArgv, execEnvp, cwd, cols, rows, outPid)
                 if (fd < 0) {
                     Log.e(TAG, "forkExec failed: errno=${-fd}")
                     _outputBytes.emit("Failed to start PTY: errno=${-fd}\r\n".toByteArray())
@@ -200,6 +209,7 @@ class TerminalSession(private val context: Context) {
                 }
                 masterFd = fd
                 childPid = outPid[0]
+                com.magk.app.sandbox.engine.EngineRuntime.trackPid(childPid, "terminal", ptyPlan)
                 _state.value = State.RUNNING
                 liveSessions.add(WeakReference(this@TerminalSession))
                 Log.i(TAG, "PTY started: fd=$fd pid=$childPid cols=$cols rows=$rows")
@@ -222,7 +232,9 @@ class TerminalSession(private val context: Context) {
                 // Wait for child exit in a sibling coroutine.
                 val spawnedAt = System.currentTimeMillis()
                 scope.launch {
+                    val exitedPid = childPid
                     val status = PtyBridge.waitFor(childPid)
+                    com.magk.app.sandbox.engine.EngineRuntime.untrackPid(exitedPid, ptyPlan)
                     Log.i(TAG, "Child exited: status=$status")
 
                     // [T-android-seccomp-selfheal / GH#186] PtyBridge reports a

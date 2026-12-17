@@ -130,6 +130,7 @@ object Routes {
     const val SESSION_STORAGE_DETAIL = "session_storage/{sessionId}"
     const val ROOTFS_MANAGEMENT = "rootfs_management"
     const val LINUX_ENVIRONMENT = "linux_environment"
+    // [advanced-sandbox] engine / networking / snapshots / limits / toolchains pages
     const val MIRROR_CATEGORY_DETAIL = "mirror_category/{categoryKey}"
     fun mirrorCategoryDetail(categoryKey: String) = "mirror_category/$categoryKey"
     const val FILE_BROWSER = "file_browser"
@@ -1177,7 +1178,33 @@ fun AppNavigation(
         }
 
         composable(Routes.LINUX_ENVIRONMENT) {
-            com.magk.app.ui.sandbox.LinuxEnvironmentScreen(onBack = { navController.safePopBackStack() })
+            com.magk.app.ui.sandbox.LinuxEnvironmentScreen(
+                onBack = { navController.safePopBackStack() },
+                onOpenAdvanced = { navController.safeNavigate(com.magk.app.ui.sandbox.AdvancedSandboxRoutes.HUB) },
+            )
+        }
+
+        // [advanced-sandbox] pages
+        composable(com.magk.app.ui.sandbox.AdvancedSandboxRoutes.HUB) {
+            com.magk.app.ui.sandbox.AdvancedSandboxHubScreen(
+                onBack = { navController.safePopBackStack() },
+                onOpen = { navController.safeNavigate(it) },
+            )
+        }
+        composable(com.magk.app.ui.sandbox.AdvancedSandboxRoutes.ENGINE) {
+            com.magk.app.ui.sandbox.EngineSettingsScreen(onBack = { navController.safePopBackStack() })
+        }
+        composable(com.magk.app.ui.sandbox.AdvancedSandboxRoutes.NETWORK) {
+            com.magk.app.ui.sandbox.NetworkSettingsScreen(onBack = { navController.safePopBackStack() })
+        }
+        composable(com.magk.app.ui.sandbox.AdvancedSandboxRoutes.SNAPSHOTS) {
+            com.magk.app.ui.sandbox.SnapshotsScreen(onBack = { navController.safePopBackStack() })
+        }
+        composable(com.magk.app.ui.sandbox.AdvancedSandboxRoutes.LIMITS) {
+            com.magk.app.ui.sandbox.ResourceLimitsScreen(onBack = { navController.safePopBackStack() })
+        }
+        composable(com.magk.app.ui.sandbox.AdvancedSandboxRoutes.TOOLCHAINS) {
+            com.magk.app.ui.sandbox.ToolchainsScreen(onBack = { navController.safePopBackStack() })
         }
 
         composable(

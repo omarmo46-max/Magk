@@ -240,6 +240,16 @@ Not possible on stock Android, in Magk or Termux: real root, systemd, Docker, ke
 
 ---
 
+### Advanced sandbox (engines, networking, snapshots, limits, toolchains)
+
+Settings → Linux Environment → **Advanced sandbox**: choose the **PRoot** or **gVisor (runsc)**
+engine (gVisor is verified on your device by a real test and PRoot remains the fallback),
+give each session a **private IP** and forward ports to your LAN, take **snapshots** and
+roll the rootfs back, cap **CPU / memory / processes** (and protect against heat and the
+Android low-memory killer), and install **pre-built static toolchains** (`zig`, `go`, `uv`,
+`jq`, `fd`, `rustup`) with `magk-toolchain`. Details, limits and build steps:
+[docs/advanced-sandbox.md](docs/advanced-sandbox.md).
+
 ## Acknowledgements
 
 Magk.ai stands on a good deal of open-source work, including:

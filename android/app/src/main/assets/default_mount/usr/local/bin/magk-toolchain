@@ -1,0 +1,295 @@
+#!/bin/sh
+# magk-toolchain — pre-built static toolchains for arm64, no compiling on the phone.
+#
+#   magk-toolchain list                 show the catalog and what is installed
+#   magk-toolchain install <id>...      download, SHA-256-verify and install
+#   magk-toolchain remove <id>...       uninstall
+#   magk-toolchain info <id>            details of one entry
+#   magk-toolchain path                 directory that holds the command links
+#
+# Offline: a package already present in $MAGK_TC_CACHE (named <id>-<version>.pkg)
+# is used instead of downloading, still verified against the pinned SHA-256.
+#
+# Environment (defaults suit the Magk sandbox):
+#   MAGK_TC_ROOT   install root        (/opt/magk)
+#   MAGK_TC_CACHE  download cache      (/var/cache/magk-toolchains)
+#   MAGK_TC_LOCK   catalog             (/usr/local/share/magk/toolchains.lock)
+#   MAGK_TC_SKIP_RUN_CHECK=1           skip the "--version" smoke test (testing on another CPU)
+
+ROOT="${MAGK_TC_ROOT:-/opt/magk}"
+CACHE="${MAGK_TC_CACHE:-/var/cache/magk-toolchains}"
+LOCK="${MAGK_TC_LOCK:-/usr/local/share/magk/toolchains.lock}"
+TCDIR="$ROOT/toolchains"
+BINDIR="$ROOT/bin"
+TAB="$(printf '\t')"
+
+say()  { printf '[magk-toolchain] %s\n' "$*"; }
+warn() { printf '[magk-toolchain] warning: %s\n' "$*" >&2; }
+die()  { printf '[magk-toolchain] error: %s\n' "$*" >&2; exit 1; }
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# ---- catalog ---------------------------------------------------------------
+
+# entry <id> -> prints the lock line or nothing
+entry() {
+  [ -r "$LOCK" ] || die "catalog not found: $LOCK"
+  awk -F '\t' -v id="$1" '$0 !~ /^#/ && NF >= 9 && $1 == id { print; exit }' "$LOCK"
+}
+
+field() { # field <line> <n>
+  printf '%s\n' "$1" | awk -F '\t' -v n="$2" '{ print $n }'
+}
+
+ids() { awk -F '\t' '$0 !~ /^#/ && NF >= 9 { print $1 }' "$LOCK"; }
+
+installed_version() { # installed_version <id>
+  [ -f "$TCDIR/$1/.magk-installed" ] && sed -n 's/^version=//p' "$TCDIR/$1/.magk-installed" | head -n 1
+}
+
+# ---- helpers ---------------------------------------------------------------
+
+check_arch() {
+  [ "${MAGK_TC_SKIP_RUN_CHECK:-0}" = 1 ] && return 0
+  case "$(uname -m)" in
+    aarch64|arm64) return 0 ;;
+    *) die "these toolchains are built for arm64 (aarch64); this machine is $(uname -m)" ;;
+  esac
+}
+
+fetch() { # fetch <url> <dest>
+  if have curl; then curl -fsSL --retry 3 --connect-timeout 20 -o "$2" "$1"
+  elif have wget; then wget -q -O "$2" "$1"
+  else die "need curl or wget (run: magk-pkg install curl)"; fi
+}
+
+fetch_text() { # fetch_text <url>
+  if have curl; then curl -fsSL --retry 3 --connect-timeout 20 "$1"
+  elif have wget; then wget -q -O - "$1"
+  else die "need curl or wget (run: magk-pkg install curl)"; fi
+}
+
+sha_of() { sha256sum "$1" | awk '{ print $1 }'; }
+
+# Parse go.dev's release index (JSON, one field per line): first linux/arm64 archive wins
+# because the index lists the newest stable release first. Prints "<filename> <sha256>".
+parse_go_index() {
+  awk '
+    /"filename":/ { gsub(/[",]/, "", $2); fn = $2; sum = ""; next }
+    /"sha256":/   { gsub(/[",]/, "", $2); sum = $2; next }
+    /"kind": *"archive"/ {
+      if (fn ~ /^go[0-9][0-9.a-z]*\.linux-arm64\.tar\.gz$/ && sum != "") { print fn, sum; exit }
+    }
+  '
+}
+
+# resolve <line> -> sets R_URL R_SHA R_VER
+resolve() {
+  _kind="$(field "$1" 3)"
+  R_URL="$(field "$1" 4)"; R_SHA="$(field "$1" 5)"; R_VER="$(field "$1" 2)"
+  case "$_kind" in
+    pinned) ;;
+    go-dev)
+      _idx="$(fetch_text "${MAGK_TC_GO_INDEX:-https://go.dev/dl/?mode=json}")" || die "cannot reach go.dev"
+      _res="$(printf '%s\n' "$_idx" | parse_go_index)"
+      [ -n "$_res" ] || die "no linux/arm64 Go archive found in the go.dev index"
+      _fn="${_res% *}"; R_SHA="${_res#* }"
+      R_URL="${MAGK_TC_GO_BASE:-https://go.dev/dl}/$_fn"
+      R_VER="${_fn#go}"; R_VER="${R_VER%.linux-arm64.tar.gz}"
+      ;;
+    rustup)
+      _s="$(fetch_text "$R_URL.sha256")" || die "cannot fetch the rustup-init checksum"
+      R_SHA="$(printf '%s\n' "$_s" | awk '{ print $1; exit }')"
+      R_VER="latest"
+      ;;
+    *) die "unknown catalog kind: $_kind" ;;
+  esac
+  case "$R_SHA" in
+    [0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) [ "${#R_SHA}" = 64 ] || die "bad SHA-256 for $1" ;;
+    *) die "no usable SHA-256 for this entry" ;;
+  esac
+}
+
+link_bins() { # link_bins <id> <bins-spec>
+  mkdir -p "$BINDIR"
+  _old="$IFS"; IFS=','
+  for _b in $2; do
+    IFS="$_old"
+    _name="${_b%%=*}"; _rel="${_b#*=}"
+    [ -e "$TCDIR/$1/$_rel" ] || { warn "$1: $_rel not found in the package"; continue; }
+    chmod +x "$TCDIR/$1/$_rel" 2>/dev/null
+    ln -sf "$TCDIR/$1/$_rel" "$BINDIR/$_name"
+    IFS=','
+  done
+  IFS="$_old"
+}
+
+unlink_bins() { # unlink_bins <id>
+  [ -d "$BINDIR" ] || return 0
+  for _l in "$BINDIR"/* "$BINDIR"/.[!.]*; do
+    [ -L "$_l" ] || continue
+    case "$(readlink "$_l")" in "$TCDIR/$1/"*) rm -f "$_l" ;; esac
+  done
+}
+
+# ---- per-toolchain hooks ---------------------------------------------------
+
+post_zig() {
+  printf '#!/bin/sh\nexec "%s/zig/zig" cc "$@"\n' "$TCDIR" > "$BINDIR/zcc"
+  printf '#!/bin/sh\nexec "%s/zig/zig" c++ "$@"\n' "$TCDIR" > "$BINDIR/zc++"
+  chmod +x "$BINDIR/zcc" "$BINDIR/zc++"
+  say "zig: use 'zcc' / 'zc++' as drop-in C / C++ compilers (e.g. CC=zcc make)"
+}
+
+post_rustup() {
+  _host=aarch64-unknown-linux-gnu
+  if [ -e /lib/ld-musl-aarch64.so.1 ] || [ -e /usr/lib/ld-musl-aarch64.so.1 ]; then _host=aarch64-unknown-linux-musl; fi
+  say "rustup: installing the Rust toolchain for $_host (downloads from static.rust-lang.org)"
+  mkdir -p "$ROOT/rust"
+  chmod +x "$TCDIR/rustup/rustup-init"
+  RUSTUP_HOME="$ROOT/rust/rustup" CARGO_HOME="$ROOT/rust/cargo" \
+    "$TCDIR/rustup/rustup-init" -y --no-modify-path --profile minimal --default-host "$_host" \
+    || { warn "rustup-init failed; the installer is in $TCDIR/rustup if you want to re-run it"; return 1; }
+  for _t in cargo rustc rustup rustfmt; do
+    [ -e "$ROOT/rust/cargo/bin/$_t" ] && ln -sf "$ROOT/rust/cargo/bin/$_t" "$BINDIR/$_t"
+  done
+}
+
+# ---- install / remove ------------------------------------------------------
+
+do_install() { # do_install <id>
+  _id="$1"
+  _line="$(entry "$_id")"
+  [ -n "$_line" ] || { warn "unknown toolchain '$_id' (see: magk-toolchain list)"; return 1; }
+  _fmt="$(field "$_line" 6)"; _strip="$(field "$_line" 7)"; _bins="$(field "$_line" 8)"
+  resolve "$_line"
+
+  if [ "$(installed_version "$_id")" = "$R_VER" ] && [ -f "$TCDIR/$_id/.magk-installed" ]; then
+    say "$_id $R_VER is already installed"; return 0
+  fi
+
+  mkdir -p "$CACHE" "$TCDIR" "$BINDIR" || die "cannot create $ROOT"
+  _pkg="$CACHE/$_id-$R_VER.pkg"
+  if [ -f "$_pkg" ] && [ "$(sha_of "$_pkg")" = "$R_SHA" ]; then
+    say "$_id $R_VER: using cached package"
+  else
+    rm -f "$_pkg"
+    say "$_id $R_VER: downloading $R_URL"
+    fetch "$R_URL" "$_pkg.part" || { rm -f "$_pkg.part"; warn "$_id: download failed"; return 1; }
+    mv "$_pkg.part" "$_pkg"
+  fi
+  _got="$(sha_of "$_pkg")"
+  if [ "$_got" != "$R_SHA" ]; then
+    rm -f "$_pkg"
+    warn "$_id: SHA-256 mismatch (expected $R_SHA, got $_got) — refusing to install"
+    return 1
+  fi
+  say "$_id: checksum OK"
+
+  _stage="$TCDIR/.stage-$_id.$$"
+  rm -rf "$_stage"; mkdir -p "$_stage"
+  case "$_fmt" in
+    bin)
+      _first="${_bins%%,*}"; _rel="${_first#*=}"
+      mkdir -p "$_stage/$(dirname "$_rel")"; cp "$_pkg" "$_stage/$_rel"; chmod +x "$_stage/$_rel" ;;
+    tar.gz)
+      tar -xzf "$_pkg" -C "$_stage" --strip-components="$_strip" || { rm -rf "$_stage"; warn "$_id: extraction failed"; return 1; } ;;
+    zip)
+      have unzip || { rm -rf "$_stage"; die "need unzip (run: magk-pkg install unzip)"; }
+      _raw="$_stage.raw"; rm -rf "$_raw"; mkdir -p "$_raw"
+      unzip -q "$_pkg" -d "$_raw" || { rm -rf "$_stage" "$_raw"; warn "$_id: extraction failed"; return 1; }
+      # strip: a number drops that many single-directory levels; a name selects that top-level
+      # directory (wheels hold "<pkg>/" next to "<pkg>.dist-info/", so a count would not work)
+      _src="$_raw"
+      case "$_strip" in
+        ''|*[!0-9]*) _src="$_raw/$_strip"; [ -d "$_src" ] || { rm -rf "$_stage" "$_raw"; warn "$_id: '$_strip' not found in the package"; return 1; } ;;
+        *)
+          _n=0
+          while [ "$_n" -lt "$_strip" ]; do
+            _only="$(ls -A "$_src")"
+            case "$_only" in *"
+"*) break ;; esac
+            _src="$_src/$_only"; _n=$((_n + 1))
+          done ;;
+      esac
+      cp -a "$_src"/. "$_stage"/ && rm -rf "$_raw" || { rm -rf "$_stage" "$_raw"; warn "$_id: extraction failed"; return 1; } ;;
+    *) rm -rf "$_stage"; die "unknown format '$_fmt'" ;;
+  esac
+
+  # swap in atomically: a failed upgrade never leaves a half-installed toolchain
+  unlink_bins "$_id"
+  rm -rf "$TCDIR/$_id"
+  mv "$_stage" "$TCDIR/$_id" || { warn "$_id: could not move into place"; return 1; }
+  link_bins "$_id" "$_bins"
+  printf 'version=%s\nsha256=%s\nurl=%s\nbins=%s\ndate=%s\n' "$R_VER" "$R_SHA" "$R_URL" "$_bins" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$TCDIR/$_id/.magk-installed"
+
+  case "$_id" in
+    zig) post_zig ;;
+    rustup) post_rustup || return 1 ;;
+  esac
+
+  if [ "${MAGK_TC_SKIP_RUN_CHECK:-0}" != 1 ]; then
+    _first="${_bins%%,*}"; _cmd="${_first%%=*}"
+    case "$_cmd" in
+      rustup-init) _cmd="" ;;
+    esac
+    if [ -n "$_cmd" ]; then
+      if "$BINDIR/$_cmd" --version >/dev/null 2>&1 || "$BINDIR/$_cmd" version >/dev/null 2>&1; then
+        say "$_id: smoke test OK ($_cmd runs)"
+      else
+        warn "$_id: installed, but '$_cmd --version' did not run cleanly on this device"
+      fi
+    fi
+  fi
+  say "$_id $R_VER installed"
+}
+
+do_remove() {
+  _id="$1"
+  [ -d "$TCDIR/$_id" ] || { say "$_id is not installed"; return 0; }
+  unlink_bins "$_id"
+  case "$_id" in
+    zig) rm -f "$BINDIR/zcc" "$BINDIR/zc++" ;;
+    rustup) for _t in cargo rustc rustup rustfmt; do rm -f "$BINDIR/$_t"; done; rm -rf "$ROOT/rust" ;;
+  esac
+  rm -rf "$TCDIR/$_id"
+  say "$_id removed"
+}
+
+do_list() {
+  [ -r "$LOCK" ] || die "catalog not found: $LOCK"
+  printf '%-8s %-10s %-10s %s\n' ID VERSION STATE DESCRIPTION
+  for _id in $(ids); do
+    _line="$(entry "$_id")"
+    _iv="$(installed_version "$_id")"
+    if [ -n "$_iv" ]; then _state="installed"; _ver="$_iv"; else _state="-"; _ver="$(field "$_line" 2)"; fi
+    printf '%-8s %-10s %-10s %s\n' "$_id" "$_ver" "$_state" "$(field "$_line" 9)"
+  done
+  say "install with: magk-toolchain install <id>   (commands appear in $BINDIR)"
+}
+
+do_info() {
+  _line="$(entry "$1")"; [ -n "$_line" ] || die "unknown toolchain '$1'"
+  printf 'id:          %s\nversion:     %s\nkind:        %s\nurl:         %s\nsha256:      %s\nformat:      %s\ncommands:    %s\ndescription: %s\ninstalled:   %s\n' \
+    "$(field "$_line" 1)" "$(field "$_line" 2)" "$(field "$_line" 3)" "$(field "$_line" 4)" "$(field "$_line" 5)" \
+    "$(field "$_line" 6)" "$(field "$_line" 8)" "$(field "$_line" 9)" "$(installed_version "$1" || true)"
+}
+
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+
+cmd="${1:-list}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+  list|ls) do_list ;;
+  install|add)
+    [ $# -gt 0 ] || die "usage: magk-toolchain install <id>..."
+    check_arch
+    rc=0; for t in "$@"; do do_install "$t" || rc=1; done; exit $rc ;;
+  remove|rm|uninstall)
+    [ $# -gt 0 ] || die "usage: magk-toolchain remove <id>..."
+    for t in "$@"; do do_remove "$t"; done ;;
+  info) [ $# -eq 1 ] || die "usage: magk-toolchain info <id>"; do_info "$1" ;;
+  path) printf '%s\n' "$BINDIR" ;;
+  help|-h|--help) usage ;;
+  __parse_go_index) parse_go_index ;;   # internal, used by tests
+  *) usage; exit 2 ;;
+esac

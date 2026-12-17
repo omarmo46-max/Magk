@@ -5,6 +5,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (advanced sandbox)
+- Execution engine selector: PRoot or gVisor (`runsc`), with an on-device probe, platform fallback
+  (systrap → ptrace) and automatic fallback to PRoot. Engine-neutral launch via `ProotArgv` + OCI bundle.
+- Filesystem offload socket so `magk-*` tools work inside gVisor sandboxes (`magk-offload` client accepts a path).
+- Userspace networking: private per-session loopback IP (`MAGK_SESSION_IP`), TCP/UDP port-forward manager,
+  optional passt networking for rootless gVisor (`deps/build_passt.sh`).
+- Layered snapshots: content-addressed read-only object store + live write layer, rollback at next boot.
+- `ResourceGovernor`: userspace CPU/memory/process limits, thermal and low-memory protection.
+- 22 checksum-verified static arm64 tools (19 bundled, `zig`/`go`/`rustup` on demand: `uv`, `ruff`, `jq`, `yq`, `fd`, `fzf`, `bat`, `gh`, `lazygit`, `caddy`, `cloudflared`, ...)
+  bundled in the APK and installed on first launch with no network; `magk-toolchain` installs more (incl. `go`, `rustup`).
+- `android-sandbox` CLI and system-prompt guidance so the assistant knows the sandbox features; changes it wants
+  are requests the user approves in the app.
+- New pages under Linux Environment → Advanced sandbox (English and Arabic strings), `docs/advanced-sandbox.md`.
+
 ### Added
 - `--fake-netlink` PRoot extension (`deps/proot-patches`): rtnetlink answered inside PRoot so
   Go programs, `ip`, Node and others work in the sandbox; regression tests included.

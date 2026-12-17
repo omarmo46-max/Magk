@@ -53,7 +53,9 @@ internal object SpawnSignalMask {
     private var ignoredLogged = false
 
     /** Start [pb] with SIGPIPE unblocked in the child. */
-    fun start(pb: ProcessBuilder): Process = withSigpipeUnblocked { pb.start() }
+    fun start(pb: ProcessBuilder): Process =
+        // [engine] the selected sandbox engine may rewrite the command (gVisor); PRoot is passed through
+        com.magk.app.sandbox.engine.EngineRuntime.start(pb) { b -> withSigpipeUnblocked { b.start() } }
 
     /**
      * Run [block] with SIGPIPE unblocked on this thread, then restore the

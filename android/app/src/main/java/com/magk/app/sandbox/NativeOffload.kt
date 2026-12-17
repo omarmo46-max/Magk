@@ -368,6 +368,39 @@ object NativeOffloadServer {
         acceptThread = null
     }
 
+    @Volatile private var fsListener: LocalServerSocket? = null
+    @Volatile private var fsKeepAlive: android.net.LocalSocket? = null
+
+    /**
+     * Second listener on a FILESYSTEM unix socket inside [dir]. Sandboxes whose
+     * kernel cannot reach the app's abstract socket (gVisor) get this directory
+     * bind-mounted and talk to the same handlers through it. Returns the socket
+     * path, or null if it could not be created (offload then simply stays
+     * unavailable there; the PRoot engine is unaffected).
+     */
+    @Synchronized
+    fun startFilesystemListener(dir: File): File? {
+        fsListener?.let { return File(dir, FS_SOCKET_NAME) }
+        return try {
+            dir.mkdirs()
+            val f = File(dir, FS_SOCKET_NAME)
+            f.delete()
+            val ls = android.net.LocalSocket()
+            ls.bind(android.net.LocalSocketAddress(f.absolutePath, android.net.LocalSocketAddress.Namespace.FILESYSTEM))
+            val server = LocalServerSocket(ls.fileDescriptor)
+            fsKeepAlive = ls
+            fsListener = server
+            thread(name = "native-offload-fs-accept", isDaemon = true) { runAcceptLoop(server) }
+            Log.i(TAG, "listening on filesystem socket ${f.absolutePath}")
+            f
+        } catch (t: Throwable) {
+            Log.w(TAG, "filesystem offload socket unavailable: ${t.message}")
+            null
+        }
+    }
+
+    private const val FS_SOCKET_NAME = "offload.sock"
+
     private fun runAcceptLoop(s: LocalServerSocket) {
         while (true) {
             val client = try {

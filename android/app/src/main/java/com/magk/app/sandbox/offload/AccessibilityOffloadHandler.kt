@@ -96,8 +96,10 @@ First-run: enable "Magk" under Settings → Accessibility, then `service ping`.
                                `host_path` (the Android-side path, for
                                debugging only — tools cannot read it).
 """
-        private const val TAP_HELP = "tap node <id> | tap xy <x> <y> | tap text <s> | tap id <res>\n"
-        private const val INPUT_HELP = "input text <s> [--node id] [--clear|--append] | input clear | input key BACK|HOME|RECENTS|NOTIFICATIONS\n"
+        private const val TAP_HELP = "tap node <id> | tap xy <x> <y> | tap text <s> [--contains] | tap id <res> | tap send [--label <s>]\n" +
+            "  tap send   Find and press the Send button of the current compose screen (any language; WhatsApp,\n" +
+            "             Telegram, SMS, Gmail, ...) and report whether the message box emptied (inputCleared).\n"
+        private const val INPUT_HELP = "input text <s> [--node id] [--clear|--append] | input clear | input key BACK|HOME|RECENTS|NOTIFICATIONS|ENTER|SEARCH|SEND|DONE|GO|NEXT\n"
         private const val SCROLL_HELP = "scroll node <id> [--direction up|down|left|right] [--times n] | scroll xy <x> <y> | scroll to-text <s>\n"
         private const val GESTURE_HELP = "gesture swipe <x1> <y1> <x2> <y2> | gesture pinch <cx> <cy> [--scale f] | gesture path \"x,y:x,y\"\n"
         private const val WAIT_HELP = "wait appear | disappear | stable | activity\n"
@@ -547,6 +549,7 @@ First-run: enable "Magk" under Settings → Accessibility, then `service ping`.
             "xy"   -> tapXY(args)
             "text" -> tapText(args)
             "id"   -> tapId(args)
+            "send" -> tapSend(args)
             else   -> NativeOffloadResult(2, "$TOOL tap: unknown action\n$TAP_HELP")
         }
     }
@@ -603,12 +606,12 @@ First-run: enable "Magk" under Settings → Accessibility, then `service ping`.
         val n = matches.getOrNull(index)
             ?: return err(args, "NODE_NOT_FOUND",
                 "no node with text${if (contains) " containing " else "="}\"$text\" (matches: ${matches.size})")
-        if (n.isClickable) n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        else {
-            val r = Rect(); n.getBoundsInScreen(r)
-            tapXYRaw(svc, r.centerX(), r.centerY(), args)
-        }
-        return ok(args, JSONObject().put("text", text).put("action", "click"))
+        // report what really happened: the old code answered ok even when the click was refused
+        if (clickNodeOrAncestor(n)) return ok(args, JSONObject().put("text", text).put("action", "click"))
+        val r = Rect(); n.getBoundsInScreen(r)
+        val g = tapXYRaw(svc, r.centerX(), r.centerY(), args)
+        return if (g.exitCode == 0) ok(args, JSONObject().put("text", text).put("action", "tap-xy"))
+        else err(args, "ACTION_FAILED", "found \"$text\" but neither a click nor a tap on its position went through")
     }
 
     private fun findByTextOrDesc(
@@ -624,6 +627,68 @@ First-run: enable "Magk" under Settings → Accessibility, then `service ping`.
             t == target || d == target
         if (match) out.add(node)
         for (i in 0 until node.childCount) findByTextOrDesc(node.getChild(i), target, contains, maxDepth, depth + 1, out)
+    }
+
+    /** Clicks [n], or the nearest clickable ancestor (icon buttons are often a non-clickable child). */
+    private fun clickNodeOrAncestor(n: AccessibilityNodeInfo): Boolean {
+        var cur: AccessibilityNodeInfo? = n
+        var hops = 0
+        while (cur != null && hops <= 4) {
+            if (cur.isClickable && cur.isEnabled && cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+            cur = cur.parent; hops++
+        }
+        return false
+    }
+
+    private fun focusedEditableText(svc: MagkAccessibilityService): String? {
+        for (root in svc.rootNodes()) {
+            val f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: continue
+            return f.text?.toString().orEmpty()
+        }
+        return null
+    }
+
+    private fun collectSendCandidates(
+        node: AccessibilityNodeInfo?, extra: String?, depth: Int, out: MutableList<Pair<AccessibilityNodeInfo, Int>>,
+    ) {
+        if (node == null || depth > 40) return
+        var sc = com.magk.app.accessibility.SendButtonMatcher.score(
+            node.text?.toString(), node.contentDescription?.toString(), node.viewIdResourceName, node.isClickable, node.isEnabled,
+        )
+        if (extra != null) {
+            val t = node.text?.toString(); val d = node.contentDescription?.toString()
+            if (t.equals(extra, true) || d.equals(extra, true)) sc = maxOf(sc, 120)
+        }
+        if (sc > 0) out.add(node to sc)
+        for (i in 0 until node.childCount) collectSendCandidates(node.getChild(i), extra, depth + 1, out)
+    }
+
+    private fun tapSend(args: OffloadArgs): NativeOffloadResult {
+        val svc = svcOrThrow()
+        val before = focusedEditableText(svc)
+        val cands = ArrayList<Pair<AccessibilityNodeInfo, Int>>()
+        for (root in svc.rootNodes()) collectSendCandidates(root, args.get("label"), 0, cands)
+        val best = cands.maxByOrNull { it.second }
+            ?: return err(args, "NODE_NOT_FOUND",
+                "no Send button on screen. The button only appears once the message box has text — type the message first " +
+                    "(android-a11y-cli input text ...), then retry. Otherwise inspect the screen with `ui dump` and use " +
+                    "`tap text <label>` / `tap xy`, or `input key ENTER`.")
+        val n = best.first
+        val clicked = clickNodeOrAncestor(n) || run {
+            val r = Rect(); n.getBoundsInScreen(r)
+            tapXYRaw(svc, r.centerX(), r.centerY(), args).exitCode == 0
+        }
+        if (!clicked) return err(args, "ACTION_FAILED", "found the Send button but the tap did not go through")
+        Thread.sleep(700)   // let the app consume the text before looking again
+        val after = focusedEditableText(svc)
+        val cleared = !before.isNullOrEmpty() && (after == null || after.isEmpty() || after != before)
+        return ok(args, JSONObject()
+            .put("action", "send")
+            .put("label", n.contentDescription?.toString() ?: n.text?.toString() ?: "")
+            .put("resourceId", n.viewIdResourceName ?: "")
+            .put("inputCleared", cleared)
+            .put("note", if (cleared) "the message box emptied after tapping Send — the message was most likely sent; confirm with `ui dump`/screenshot before telling the user"
+                         else "the message box did not change — verify with `ui dump` or a screenshot whether it was really sent"))
     }
 
     private fun tapId(args: OffloadArgs): NativeOffloadResult {
@@ -694,8 +759,17 @@ First-run: enable "Magk" under Settings → Accessibility, then `service ping`.
             "HOME" -> { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); ok(args, JSONObject().put("key", "HOME")) }
             "RECENTS" -> { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS); ok(args, JSONObject().put("key", "RECENTS")) }
             "NOTIFICATIONS" -> { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS); ok(args, JSONObject().put("key", "NOTIFICATIONS")) }
+            "ENTER", "SEARCH", "SEND", "DONE", "GO", "NEXT" -> {
+                // IME action on the focused text field (API 30+): what the keyboard's Enter/Send key does
+                val field = resolveTargetEditable(svc, args)
+                    ?: return err(args, "NODE_NOT_FOUND", "no focused text field; tap the field first")
+                if (android.os.Build.VERSION.SDK_INT < 30)
+                    return err(args, "UNSUPPORTED", "IME actions need Android 11+; use `tap send` or shizuku-cli `input keyevent`")
+                if (field.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) ok(args, JSONObject().put("key", keyName.uppercase()))
+                else err(args, "ACTION_FAILED", "the field refused the IME action; try `tap send`")
+            }
             else -> err(args, "INVALID_ARGS",
-                "key '$keyName' not supported via accessibility (try BACK/HOME/RECENTS/NOTIFICATIONS; for ENTER/DPAD use shizuku-cli `input keyevent`)")
+                "key '$keyName' not supported via accessibility (try BACK/HOME/RECENTS/NOTIFICATIONS/ENTER; for DPAD use shizuku-cli `input keyevent`)")
         }
     }
 

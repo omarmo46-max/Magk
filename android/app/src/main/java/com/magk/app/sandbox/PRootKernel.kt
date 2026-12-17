@@ -119,6 +119,10 @@ object PRootKernel {
 
     private suspend fun bootLocked(context: Context) {
         rootfsManager = RootfsManager.getInstance(context)
+        // [engine] bring up engine/limits/forwarding, and apply a snapshot rollback
+        // the user requested BEFORE any shell can use the rootfs.
+        com.magk.app.sandbox.engine.EngineRuntime.init(context)
+        com.magk.app.sandbox.engine.EngineRuntime.applyPendingRollback(context)
         rootfsManager.installIfNeeded()
         rootfsManager.installProotIfNeeded()
 
@@ -152,7 +156,10 @@ object PRootKernel {
         if (loader32Path.exists()) prootLoader32Path = loader32Path.absolutePath
 
         // Set default PATH for Alpine Linux
-        customEnvironment.putIfAbsent("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/bin")
+        customEnvironment.putIfAbsent("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/bin:/opt/magk/bin")
+        // pre-built toolchains (magk-toolchain) keep rustup/cargo state here
+        customEnvironment.putIfAbsent("RUSTUP_HOME", "/opt/magk/rust/rustup")
+        customEnvironment.putIfAbsent("CARGO_HOME", "/opt/magk/rust/cargo")
         customEnvironment.putIfAbsent("HOME", "/root")
 
         // URL interception: seed $BROWSER directly into every process envp
@@ -234,6 +241,14 @@ object PRootKernel {
         // over the abstract unix socket. Handlers must have been registered
         // via NativeOffloadServer.register() before this point.
         NativeOffloadServer.start(rootfsManager.rootfsDir)
+        // [engine] filesystem socket so sandboxes that cannot see the abstract one (gVisor) reach the same handlers
+        NativeOffloadServer.startFilesystemListener(File(context.filesDir, "engine/offload"))?.let {
+            customEnvironment[com.magk.app.sandbox.engine.EngineManager.ENV_OFFLOAD_FS_SOCKET] = it.absolutePath
+        }
+        // [engine] seed bundled static toolchains into the guest download cache (offline installs)
+        com.magk.app.sandbox.engine.toolchain.ToolchainSeeder.seed(context, rootfsManager.rootfsDir)
+        // [engine] start probing gVisor in the background if the user selected it
+        com.magk.app.sandbox.engine.EngineRuntime.manager.probeInBackgroundIfNeeded()
 
         // Materialize stub binaries inside the rootfs for each handler so
         // /bin/sh's PATH search succeeds and triggers an execve the extension

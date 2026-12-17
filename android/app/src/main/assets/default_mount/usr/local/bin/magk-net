@@ -23,3 +23,12 @@ if [ "${TAILSCALE_RUNNING:-false}" = "true" ] && [ -n "${TAILSCALE_IP:-}" ]; the
 else
     echo "Tailscale:  not signed in (Settings > Tailscale, under the Network section) — would also work from anywhere"
 fi
+
+# Advanced sandbox (Settings > Linux Environment > Advanced sandbox)
+if [ -n "${MAGK_SESSION_IP:-}" ]; then
+    echo "Session IP: $MAGK_SESSION_IP  (private to this session — bind servers to it so ports never collide)"
+fi
+[ -n "${MAGK_NET_MODE:-}" ] && echo "Net mode:   $MAGK_NET_MODE"
+if [ -n "${MAGK_LIMIT_MEM_MB:-}${MAGK_LIMIT_CPU_PERCENT:-}" ]; then
+    echo "Limits:     memory ${MAGK_LIMIT_MEM_MB:-none} MB, CPU ${MAGK_LIMIT_CPU_PERCENT:-none}% (Settings > Linux Environment > Advanced sandbox)"
+fi

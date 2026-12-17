@@ -1,0 +1,36 @@
+# Magk pre-built static toolchains for arm64 (aarch64) — one entry per line, TAB separated.
+#
+#   id  version  kind  url  sha256  format  strip  bins  description
+#
+# kind:
+#   pinned   url + sha256 are fixed here (SHA-256 verified against the publisher's checksum
+#            or digest when this file was written; the installer refuses any other bytes).
+#   go-dev   latest stable Go for linux/arm64; URL and SHA-256 are read from go.dev's release
+#            index at install time (the publisher's own checksum).
+#   rustup   static musl rustup-init; its SHA-256 comes from static.rust-lang.org at install time.
+# format:  bin (single file) | tar.gz | zip
+# strip:   leading path components to drop (number), or for zip the top-level directory to use (name)
+# bins:    comma list  command=path/inside/package   (linked into /opt/magk/bin)
+#
+jq	1.8.2	pinned	https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-arm64	8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309	bin	0	jq=jq	Command-line JSON processor (static binary)
+fd	10.5.2	pinned	https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-aarch64-unknown-linux-musl.tar.gz	63ea52cb31586e6d98efa2f06d73d542f16c7d0c4af0f07b579aaf9714cf907a	tar.gz	1	fd=fd	Fast, friendly alternative to find (static musl)
+uv	0.13.15	pinned	https://github.com/astral-sh/uv/releases/download/0.13.15/uv-aarch64-unknown-linux-musl.tar.gz	eab6756903bfbaf27015064efa62cf673666824af90cae099f5ba309005fd133	tar.gz	1	uv=uv,uvx=uvx	Extremely fast Python package, project and interpreter manager (static musl)
+zig	0.17.1	pinned	https://files.pythonhosted.org/packages/91/72/bb7c4f098ba3e535fa2ebefd9f26327ba63fb0672562959255cb5dd37aff/ziglang-0.17.1-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64.whl	b7c5f02fccd40f89b999ee16a1f5ddced56e6182370f8affe494bcf8a28cf07e	zip	ziglang	zig=zig	Zig compiler and drop-in C/C++ compiler (zcc, zc++) with bundled libc, no gcc needed (static, ~170 MB)
+bat	0.27.0	pinned	https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-aarch64-unknown-linux-musl.tar.gz	4a071fc6bcf3cd6eca70981b172cf0f0e25ba8caa286daddaf4303576172f9bd	tar.gz	1	bat=bat	cat with syntax highlighting and Git integration (static musl)
+hyperfine	2.0.0	pinned	https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-aarch64-unknown-linux-musl.tar.gz	f0591c2cb8f66f2d2624d23979cf96dc99a67cb935f9925c82b9a4e3ffe5b2e1	tar.gz	1	hyperfine=hyperfine	Command-line benchmarking tool (static musl)
+yq	4.55.1	pinned	https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_arm64	69d0349df0e6b6bcedc7261d4672c09169505fbbbce277e4a20dcec8ee7580e9	bin	0	yq=yq	YAML, JSON and XML processor (static Go)
+gh	2.107.0	pinned	https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_linux_arm64.tar.gz	2aa49071b5cc4665ae6f3af7d513f874fa9a648daf0aa4107f0630444ffbca1f	tar.gz	1	gh=bin/gh	GitHub CLI (static Go)
+lazygit	0.68.0	pinned	https://github.com/jesseduffield/lazygit/releases/download/v0.68.0/lazygit_0.68.0_linux_arm64.tar.gz	13b33efd07da18bb72728c794aafbcd5a5f6dd21ad427a235e4edf161660ccce	tar.gz	0	lazygit=lazygit	Terminal UI for Git (static Go)
+fzf	0.76.0	pinned	https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-linux_arm64.tar.gz	1c392676742a34bbadbfd8d8b5223836016a6da9afdc35e6785e32d57d5e85b4	tar.gz	0	fzf=fzf	Fuzzy finder (static Go)
+just	1.59.0	pinned	https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-aarch64-unknown-linux-musl.tar.gz	23871b1702bfd550fb5f901778fd4290ecf2ee034a45a889fbe96d89b188086d	tar.gz	0	just=just	Command runner for project recipes (static musl)
+shfmt	3.15.0	pinned	https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_arm64	80d76b688845a088c186a33842ab92678de473535e8c4a52a8777d0c69bd435a	bin	0	shfmt=shfmt	Shell script formatter (static Go)
+ruff	0.17.7	pinned	https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-aarch64-unknown-linux-musl.tar.gz	884bfa9e9b31a667ae92354a9ed8726db026202dd7e4acc8796c705c288793e9	tar.gz	1	ruff=ruff	Extremely fast Python linter and formatter (static musl)
+caddy	2.11.9	pinned	https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_arm64.tar.gz	5e377cff994fc9362a6fcf695c53f226cfca3a3ef85bd3a3687cf252d6310165	tar.gz	0	caddy=caddy	Web server with automatic HTTPS (static Go)
+websocat	1.14.2	pinned	https://github.com/vi/websocat/releases/download/v1.14.2/websocat.aarch64-unknown-linux-musl	cdd6b0bee24c81c537cb9ef257b433625355e0bbe002235f8df1e70acbd2c1dd	bin	0	websocat=websocat	Command-line WebSocket client and server (static musl)
+cloudflared	2026.12.0	pinned	https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-arm64	113022beb797eb4bb1fa4a32f451aac7ea013dbfad1a55ee22b59c424bf2d373	bin	0	cloudflared=cloudflared	Cloudflare Tunnel client: expose a local port publicly (static Go)
+dust	1.2.8	pinned	https://github.com/bootandy/dust/releases/download/v1.2.8/dust-v1.2.8-aarch64-unknown-linux-musl.tar.gz	02140655d64a490e1b1486ae4b55ff797c2e69666e1993cc3c42a2885e169d3c	tar.gz	1	dust=dust	Disk usage viewer, a friendlier du (static musl)
+age	1.4.0	pinned	https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-arm64.tar.gz	2d6f8a8c3eb30f365103993601a71fce71e57eeccf6a4c43c42192f899eab436	tar.gz	1	age=age,age-keygen=age-keygen	Simple, modern file encryption (static Go)
+sd	1.1.0	pinned	https://github.com/chmln/sd/releases/download/v1.1.0/sd-v1.1.0-aarch64-unknown-linux-musl.tar.gz	ec8c93c0533ff21f4851d11566808d4082544baf063d9b96ea77c27e98b7cd99	tar.gz	1	sd=sd	Intuitive find-and-replace, a friendlier sed (static musl)
+xh	0.26.3	pinned	https://github.com/ducaale/xh/releases/download/v0.26.3/xh-v0.26.3-aarch64-unknown-linux-musl.tar.gz	a45d8cb6c234c6850f9fc2395fc3544ab7691fb511237f00179aedba1bcd525e	tar.gz	1	xh=xh	Friendly HTTP client, a faster httpie (static musl)
+go	latest	go-dev	https://go.dev/dl/	-	tar.gz	1	go=bin/go,gofmt=bin/gofmt	Go toolchain, latest stable (static; URL and SHA-256 resolved from go.dev)
+rustup	latest	rustup	https://static.rust-lang.org/rustup/dist/aarch64-unknown-linux-musl/rustup-init	-	bin	0	rustup-init=rustup-init	Rust toolchain installer (static musl); installs rustc/cargo into /opt/magk/rust

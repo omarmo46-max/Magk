@@ -103,9 +103,17 @@ int main(int argc, char **argv) {
     struct sockaddr_un addr;
     memset(&addr, 0, sizeof addr);
     addr.sun_family = AF_UNIX;
-    if (slen + 1 > sizeof addr.sun_path) return fail("socket name too long");
-    memcpy(addr.sun_path + 1, sock, slen);  /* abstract namespace: leading NUL */
-    socklen_t alen = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 1 + slen);
+    socklen_t alen;
+    if (sock[0] == '/') {
+        /* filesystem socket (sandboxes that cannot reach the app's abstract namespace, e.g. gVisor) */
+        if (slen + 1 > sizeof addr.sun_path) return fail("socket path too long");
+        memcpy(addr.sun_path, sock, slen);
+        alen = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + slen + 1);
+    } else {
+        if (slen + 1 > sizeof addr.sun_path) return fail("socket name too long");
+        memcpy(addr.sun_path + 1, sock, slen);  /* abstract namespace: leading NUL */
+        alen = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 1 + slen);
+    }
 
     int fd = socket(AF_UNIX, SOCK_STREAM, 0);
     if (fd < 0) return fail("cannot create socket");
