@@ -92,6 +92,81 @@ Heavy or platform-specific work (file sync, networking, media) is handed to
 compiled native code instead of the sandbox, so the agent stays fast even on
 modest hardware.
 
+### 🖥️ Multiple Linux distributions, managed from the app
+Pick **Alpine, Debian 13 or Ubuntu 24.04** from **Rootfs Management**. Each
+distribution keeps its own packages and `/root`, while your workspace, memory,
+skills and mounted folders are shared across all of them. Downloads are verified
+and installed atomically, you can back up and restore each distribution
+separately, choose download **mirrors**, set the sandbox **DNS** (follow the
+system or use your own), and switch back to Alpine automatically if a selected
+distribution goes missing.
+
+### 🧰 A real terminal and file tools
+- **Magk.ai Shell**: a built-in terminal with a full emulator, ANSI colors and
+  selectable fonts, plus a persistent shell the agent shares with you.
+- **File browser and previews** for the sandbox: text, Markdown, images, media and
+  office documents (opened in an external viewer), with safe-delete protection.
+- **Web preview** of pages the agent builds, in a sheet or full screen.
+- **Agent file tools** (read, write, edit, read-image) with vision support for
+  models that can see images.
+
+### 📲 More on-device integration
+Health, weather, alarms, scheduled notifications, media playback and calendar
+access are available to the agent, each behind its own permission screen. A
+**tool overlay** shows what the agent is doing while you use other apps.
+
+### 🗂️ Stay organised
+Group chats into folders (with optional auto-grouping of new chats), search
+across sessions and folders, auto-generate or regenerate chat titles, and see
+a retry badge when a request had to be retried.
+
+### 🔌 Many providers, signed in your way
+Besides API keys, sign in with OAuth or device-login flows for Claude, OpenAI
+(Codex), Gemini, Antigravity, GitHub Copilot, Kimi, xAI and OpenRouter.
+**Model groups** give you automatic fallback and load balancing across models,
+**thinking rules** adapt reasoning settings to each endpoint's wire format, and
+**usage and quota tracking** shows what each provider has consumed.
+
+### 💬 A chat built for real work
+- **Sub-agents**: named agents the assistant can delegate to, with background jobs.
+- **Slash commands** (`/compact`, `/thinking`, `/clear`), `@` file mentions,
+  attachments, pasted-text handling and in-chat search.
+- **Fork sessions**, move chats between groups, and export or share a chat.
+- **Auto-compaction** of long conversations, with context-usage hints and
+  safeguards against context overflow.
+- **Math rendering** (KaTeX) and rich Markdown, with code and text selection tools.
+- **Ask-the-user prompts** so the agent can pause and ask you before it goes on.
+
+### 🎙️ Voice in and out
+Speech recognition (system or cloud providers) with voice-activity detection,
+**voice correction** that learns your vocabulary, and read-aloud of replies with
+system or provider voices, in many languages.
+
+### ⏰ Scheduled tasks & background work
+Schedule agent tasks to run later or on repeat, run one now, and get notified
+when they finish. Long-running work continues in a foreground service, with
+battery-optimisation and OEM auto-start helpers so Android doesn't kill it, and
+live-update notifications on supported devices.
+
+### 🔐 Backup, sync & your data
+- **Encrypted backup and restore** of sessions, settings, providers and files.
+- **Remote backup destinations** through rclone (many cloud backends), plus local
+  folders.
+- **Mounted folders**: bind folders from your phone into the sandbox, read-only or
+  read-write, and share files through a built-in documents provider.
+- **Environment variables** injected into the sandbox, with privacy redaction.
+
+### 🛠️ Power-user controls
+- **Shizuku / AXManager / Sui** support for privileged Android control: installing
+  apps, permissions, settings, input, services and more.
+- **Network settings**: Tailscale, proxies, custom DNS and routes, with alerts.
+- **Web apps**: pin a website to your home screen as its own app.
+- **Browser tools**: tabs, history, downloads and idle-tab cleanup.
+- **`magk-config`**: the agent can read and change settings, with confirmation and
+  a full audit log of every change.
+- **Stable and beta update channels**, in-app update checks and logs you can export.
+- **Personality (SOUL.md)**, global memory and per-session skills and MCP servers.
+
 ### 💯 Free, open, and yours
 Fully open source under the GNU GPL v3 — no subscription, no telemetry you
 didn't ask for, no vendor lock-in. Read every line, build it yourself, trust
