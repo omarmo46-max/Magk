@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- APK size: only the 11 small tools (`jq yq fd fzf bat sd dust hyperfine just xh shfmt`, ~25 MB) are bundled; `uv ruff gh lazygit
+  caddy cloudflared websocat age` (~105 MB in the APK) now install on demand with `magk-toolchain install <id>` (the agent
+  is told and installs them itself). APK goes from ~210 MB to ~105 MB.
+
 ### Fixed (advanced sandbox review)
 - Resource governor: children of a root that died while frozen are resumed instead of staying stopped forever;
   a release can no longer race the duty cycle; CPU time of short-lived children (compilers) is counted via

@@ -103,9 +103,10 @@ modest hardware.
   you approve or deny them. Details: [docs/advanced-sandbox.md](docs/advanced-sandbox.md).
 
 ### 🧰 Developer tools, ready offline
-19 checksum-verified arm64 tools ship inside the APK and install on first launch
-with no network, including `uv`, `ruff`, `jq`, `yq`, `fd`, `fzf`, `bat`, `gh`,
-`lazygit`, `caddy` and `cloudflared`. `go`, `rustup` and `zig` install on demand.
+11 small checksum-verified arm64 tools ship inside the APK and install on first launch
+with no network: `jq`, `yq`, `fd`, `fzf`, `bat`, `sd`, `dust`, `hyperfine`, `just`, `xh` and `shfmt`.
+Larger ones (`uv`, `ruff`, `gh`, `lazygit`, `caddy`, `cloudflared`, `websocat`, `age`, plus `go`, `rustup`
+and `zig`) install on demand with `magk-toolchain install <id>`, which keeps the APK around 105 MB.
 A built-in terminal and file browser come with them.
 
 ### 🔌 Many providers, your way

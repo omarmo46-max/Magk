@@ -115,7 +115,7 @@ jobs:
       - name: Assemble debug APK
         shell: bash
         working-directory: android
-        run: ./gradlew :app:assembleDebug -Pmagk.bundleToolchains=all --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+        run: ./gradlew :app:assembleDebug -Pmagk.bundleToolchains=jq,yq,fd,fzf,bat,sd,dust,hyperfine,just,xh,shfmt --stacktrace 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
 
       - name: Publish build errors (on failure)
         if: failure()

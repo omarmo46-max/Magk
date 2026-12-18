@@ -11,7 +11,7 @@ behaviour you had before.
 | Userspace networking | Private per-session IP, port forwarding, optional passt (gVisor) | Forwarding + private IP: yes. passt: experimental |
 | Snapshots and rollback | Restore the whole rootfs to a saved state | Yes |
 | Resource limits | CPU / memory / process caps, thermal and low-memory protection | Yes |
-| Pre-built toolchains | Static arm64 `zig`, `go`, `uv`, `jq`, `fd`, `rustup` without compiling | Yes (needs internet unless bundled) |
+| Pre-built toolchains | Static arm64 `zig`, `go`, `uv`, `jq`, `fd`, `rustup` without compiling (small ones bundled, the rest on demand) | Yes (needs internet for the on-demand ones) |
 
 ## Execution engine
 
@@ -100,17 +100,17 @@ not kernel-enforced: a process can briefly exceed a cap between samples.
 
 ## Pre-built toolchains (inside the app)
 
-The GitHub build bundles every pinned tool in the APK (`-Pmagk.bundleToolchains=all`). On first launch the app
+The GitHub build bundles the 11 small tools in the APK (`-Pmagk.bundleToolchains=jq,yq,fd,fzf,bat,sd,dust,hyperfine,just,xh,shfmt`, about 25 MB); the larger ones install on demand with `magk-toolchain install <id>` (about 105 MB APK instead of 210 MB). On first launch the app
 verifies each package against its SHA-256 and installs it host-side into the Linux filesystem
 (`/opt/magk/toolchains/<id>`, commands linked into `/opt/magk/bin`, already on `PATH`) — no network, no
 shell, nothing for the user to download. The agent is told they exist.
 
 | tools (static arm64) | |
 |---|---|
-| `uv`, `ruff` | Python |
-| `jq`, `yq`, `fd`, `fzf`, `bat`, `sd`, `dust`, `hyperfine`, `just`, `xh`, `shfmt` | everyday CLI |
-| `gh`, `lazygit` | Git |
-| `caddy`, `cloudflared`, `websocat`, `age` | web / tunnels / crypto |
+| `jq`, `yq`, `fd`, `fzf`, `bat`, `sd`, `dust`, `hyperfine`, `just`, `xh`, `shfmt` | everyday CLI (**bundled**) |
+| `uv`, `ruff` | Python: install on demand |
+| `gh`, `lazygit` | Git: install on demand |
+| `caddy`, `cloudflared`, `websocat`, `age` | web / tunnels / crypto: install on demand |
 | `go`, `rustup` | **not bundled**: resolved from go.dev / static.rust-lang.org at install time |
 | `zig` (+ `zcc`, `zc++` C/C++ compilers) | **not bundled** (~100 MB): `magk-toolchain install zig` |
 
