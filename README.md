@@ -6,7 +6,7 @@
 [![PRoot patches](https://github.com/omarmo46-max/Magk/actions/workflows/proot-patches.yml/badge.svg)](https://github.com/omarmo46-max/Magk/actions/workflows/proot-patches.yml)
 [![Latest build](https://img.shields.io/github/v/release/omarmo46-max/Magk?include_prereleases&label=latest%20build)](https://github.com/omarmo46-max/Magk/releases)
 
-### 📲 [**Download the APK — direct link, no sign-in needed**](https://github.com/omarmo46-max/Magk/releases/download/0-beta-build43/Magk.apk)
+### 📲 [**Download the APK — direct link, no sign-in needed**](https://github.com/omarmo46-max/Magk/releases/download/0-beta-build44/Magk.apk)
 *(or browse all builds on the [Releases page](https://github.com/omarmo46-max/Magk/releases))*
 
 **Your private, on-device AI agent for Android.**
